@@ -81,7 +81,7 @@ h1 { font-size: clamp(1.9rem, 6vw, 2.9rem); margin: 6px 0 16px; letter-spacing: 
 h2 { font-size: clamp(1.15rem, 3vw, 1.4rem); margin: 0 0 14px; }
 .lead { color: var(--ink-soft); margin: 0 auto 28px; max-width: 62ch; font-size: 1.05rem; }
 
-.hero { text-align: center; padding-top: 30px; }
+.hero { text-align: center; padding-top: 58px; }
 .hero .lead { margin-bottom: 22px; }
 .badge {
   display: inline-block; margin: 0 0 20px; padding: 7px 16px;
@@ -256,8 +256,8 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 6px; 
 
 @media (max-width: 640px) {
   .wrap { padding: 0 14px; }
-  main { padding-top: 36px; }
-  .hero { padding-top: 14px; }
+  main { padding-top: 44px; }
+  .hero { padding-top: 30px; }
   section { margin-bottom: 30px; }
   .topbar-inner { gap: 8px 10px; }
   .brand { font-size: 1rem; }

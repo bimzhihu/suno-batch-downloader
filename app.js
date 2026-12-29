@@ -11,6 +11,74 @@ const CLOUDFRONT = (id) => `https://d2lwuy8qc234o3.cloudfront.net/1/clip/${id}.m
 const CDN_MP3_LAMA = (id) => `https://cdn1.suno.ai/${id}.mp3`;
 const STORAGE_KEY = "suno-batch-downloader.items.v1";
 
+/* ---------- bahasa (ID/EN mengikuti lang halaman) ---------- */
+const LANG = (document.documentElement.lang || "id").toLowerCase().startsWith("en") ? "en" : "id";
+const STR = {
+  id: {
+    linksUnit: "link", added: "Ditambahkan {added} lagu{dup}.", dupExtra: ", {dup} sudah ada di daftar (dilewati)",
+    noIds: "Tidak ditemukan ID/link lagu yang valid. Contoh yang benar: https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b",
+    titlesAllDone: "Semua lagu sudah punya judul.",
+    titlesWorking: "Mengambil judul untuk {n} lagu…",
+    titlesResult: "Judul didapat: {ok} dari {total}. Yang tersisa bisa kamu ketik manual di kolom judul.",
+    summaryEmpty: "Belum ada lagu. Tempel link di bagian atas untuk mulai.",
+    summaryTpl: "{total} lagu · {done} selesai · {fail} gagal · {run} berjalan",
+    stQueued: "Antre", stDownloading: "Mengunduh", stConverting: "Mengonversi", stDone: "Selesai", stFailed: "Gagal",
+    noteCancelled: "dibatalkan", noteDecrypting: "mendekripsi",
+    btnFile: "Unduh file", btnDelete: "Hapus", ariaChoose: "Pilih {name}", ariaTitle: "Judul lagu",
+    lblTitle: "Judul", lblId: "ID lagu", lblStatus: "Status", lblSize: "Ukuran",
+    fmtM4a: "M4A asli Suno setelah didekripsi otomatis di browser (Suno mengenkripsinya saat streaming) — paling kecil dan paling cepat.",
+    fmtMp3: "MP3 dibuat dari audio Suno hasil dekripsi (320kbps) dan dikonversi lokal di browsermu — tidak ada file yang diunggah.",
+    fmtWav: "PERINGATAN: WAV ukurannya ±10x M4A (puluhan MB per lagu) dan kualitasnya sama dengan sumbernya. Cocok untuk diedit. Konversi lokal di browser.",
+    zipMaking: "Membuat ZIP…", zipLabel: "Download Semua (ZIP)", zipLibFail: "Library ZIP gagal dimuat — periksa koneksi internet lalu coba lagi.",
+    rightsFail: "Gagal mengambil kunci dekripsi dari Suno (endpoint rights memblokir panggilan langsung dari halaman statis). Jalankan server pendamping lokal (python server.py) atau deploy situs ini ke Vercel agar kunci bisa diteruskan.",
+    noWebCrypto: "WebCrypto tidak tersedia — halaman harus dibuka lewat HTTPS atau localhost",
+    decryptInvalid: "Hasil dekripsi bukan MP4 yang valid",
+    rightsIncomplete: "Respons kunci dari Suno tidak lengkap",
+    codecFail: "Browser ini tidak bisa mendecode Opus-in-MP4 Suno — coba browser lain (Chrome/Edge/Firefox terbaru) atau format M4A",
+    libNeedToken: "Tempel token __session dulu.",
+    libWorking: "Mengambil library dari akunmu…",
+    libDone: "Selesai: {added} lagu baru ditambahkan (total {total} dari {pages} halaman).",
+    libFail: "Gagal mengambil library: {msg}. Pastikan server pendamping jalan (python server.py) atau situs ini di-host di Vercel — atau pakai mode tempel link.",
+    pausedMsg: "Dijeda — klik Lanjut untuk meneruskan. Lagu yang sedang berjalan akan selesai dulu.",
+    noSelected: "Tidak ada lagu terpilih untuk diunduh. Centang lagu yang diinginkan dulu.",
+    pauseBtn: "Jeda", resumeBtn: "Lanjut",
+  },
+  en: {
+    linksUnit: "links", added: "Added {added} songs{dup}.", dupExtra: ", {dup} already in the list (skipped)",
+    noIds: "No valid song ID/link found. Correct example: https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b",
+    titlesAllDone: "Every song already has a title.",
+    titlesWorking: "Fetching titles for {n} songs…",
+    titlesResult: "Titles fetched: {ok} of {total}. The rest can be typed manually in the title column.",
+    summaryEmpty: "No songs yet. Paste links at the top to get started.",
+    summaryTpl: "{total} songs · {done} done · {fail} failed · {run} running",
+    stQueued: "Queued", stDownloading: "Downloading", stConverting: "Converting", stDone: "Done", stFailed: "Failed",
+    noteCancelled: "cancelled", noteDecrypting: "decrypting",
+    btnFile: "Download file", btnDelete: "Delete", ariaChoose: "Select {name}", ariaTitle: "Song title",
+    lblTitle: "Title", lblId: "Song ID", lblStatus: "Status", lblSize: "Size",
+    fmtM4a: "The original Suno M4A after automatic decryption in your browser (Suno encrypts it for streaming) — smallest and fastest.",
+    fmtMp3: "MP3 is made from the decrypted Suno audio (320kbps) and converted locally in your browser — nothing is uploaded.",
+    fmtWav: "WARNING: WAV files are ±10x the size of M4A (tens of MB per song) and their quality equals the source. Good for editing. Converted locally in your browser.",
+    zipMaking: "Creating ZIP…", zipLabel: "Download All (ZIP)", zipLibFail: "ZIP library failed to load — check your connection and try again.",
+    rightsFail: "Could not fetch the decryption key from Suno (the rights endpoint blocks direct calls from static pages). Run the local companion server (python server.py) or host this site on Vercel so the key can be forwarded.",
+    noWebCrypto: "WebCrypto is not available — open this page over HTTPS or localhost",
+    decryptInvalid: "Decryption result is not a valid MP4",
+    rightsIncomplete: "Incomplete key response from Suno",
+    codecFail: "This browser cannot decode Suno's Opus-in-MP4 — try another browser (latest Chrome/Edge/Firefox) or the M4A format",
+    libNeedToken: "Paste your __session token first.",
+    libWorking: "Fetching your account library…",
+    libDone: "Done: {added} new songs added ({total} total from {pages} pages).",
+    libFail: "Library fetch failed: {msg}. Make sure the companion server is running (python server.py) or this site is hosted on Vercel — or use paste-link mode.",
+    pausedMsg: "Paused — click Resume to continue. Running songs will finish first.",
+    noSelected: "No songs selected to download. Tick the songs you want first.",
+    pauseBtn: "Pause", resumeBtn: "Resume",
+  },
+};
+function t(key, vars = {}) {
+  let s = (STR[LANG] && STR[LANG][key]) || STR.id[key] || key;
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+
 const $ = (id) => document.getElementById(id);
 const els = {
   input: $("inputLinks"), parseInfo: $("parseInfo"), fileImport: $("fileImport"),
@@ -126,11 +194,11 @@ function statusHtml(item) {
   const esc = (s) => s.replace(/</g, "&lt;");
   const note = item.note ? ` <span>${esc(item.note)}</span>` : "";
   switch (item.status) {
-    case "selesai": return `<span class="ok">Selesai${note ? " —" : ""}</span>${note}`;
-    case "gagal": return `<span class="bad">Gagal${note ? " —" : ""}</span>${note}`;
+    case "selesai": return `<span class="ok">${t("stDone")}${note ? " —" : ""}</span>${note}`;
+    case "gagal": return `<span class="bad">${t("stFailed")}${note ? " —" : ""}</span>${note}`;
     case "unduh": case "konversi":
-      return `<span class="run">${item.status === "unduh" ? "Mengunduh" : "Mengonversi"}…</span>${note}`;
-    default: return `<span>Antre${note ? " —" : ""}</span>${note}`;
+      return `<span class="run">${item.status === "unduh" ? t("stDownloading") : t("stConverting")}…</span>${note}`;
+    default: return `<span>${t("stQueued")}${note ? " —" : ""}</span>${note}`;
   }
 }
 
@@ -142,28 +210,28 @@ function buildRow(item) {
   tdCheck.dataset.label = "";
   const cb = document.createElement("input");
   cb.type = "checkbox"; cb.checked = item.checked;
-  cb.setAttribute("aria-label", `Pilih ${item.title || item.id}`);
+  cb.setAttribute("aria-label", t("ariaChoose", { name: item.title || item.id }));
   cb.addEventListener("change", () => { item.checked = cb.checked; });
   tdCheck.appendChild(cb);
 
   const tdTitle = document.createElement("td");
-  tdTitle.className = "judul"; tdTitle.dataset.label = "Judul";
+  tdTitle.className = "judul"; tdTitle.dataset.label = t("lblTitle");
   const inp = document.createElement("input");
   inp.type = "text"; inp.value = item.title; inp.placeholder = item.id;
-  inp.setAttribute("aria-label", "Judul lagu");
+  inp.setAttribute("aria-label", t("ariaTitle"));
   inp.addEventListener("input", () => { item.title = inp.value.trim(); saveLocal(); });
   tdTitle.appendChild(inp);
 
   const tdId = document.createElement("td");
   tdId.className = "id"; tdId.textContent = item.id.slice(0, 8) + "…";
-  tdId.dataset.label = "ID lagu";
+  tdId.dataset.label = t("lblId");
 
   const tdStatus = document.createElement("td");
   tdStatus.className = "status"; tdStatus.innerHTML = statusHtml(item);
-  tdStatus.dataset.label = "Status";
+  tdStatus.dataset.label = t("lblStatus");
 
   const tdSize = document.createElement("td");
-  tdSize.dataset.label = "Ukuran";
+  tdSize.dataset.label = t("lblSize");
   tdSize.textContent = item.blob ? fmtSize(item.blob.size) : "—";
 
   const tdAct = document.createElement("td");
@@ -171,12 +239,12 @@ function buildRow(item) {
   const wrap = document.createElement("div"); wrap.className = "aksi";
   if (item.blob) {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = "Unduh file";
+    b.type = "button"; b.textContent = t("btnFile");
     b.addEventListener("click", () => downloadBlob(item.blob, item.filename));
     wrap.appendChild(b);
   }
   const del = document.createElement("button");
-  del.type = "button"; del.textContent = "Hapus";
+  del.type = "button"; del.textContent = t("btnDelete");
   del.addEventListener("click", () => { items.delete(item.id); saveLocal(); render(); });
   wrap.appendChild(del);
   tdAct.appendChild(wrap);
@@ -191,8 +259,8 @@ function updateSummary() {
   const fail = all.filter((i) => i.status === "gagal").length;
   const run = all.filter((i) => i.status === "unduh" || i.status === "konversi").length;
   els.ringkasan.textContent = all.length === 0
-    ? "Belum ada lagu. Tempel link di atas untuk mulai."
-    : `${all.length} lagu · ${done} selesai · ${fail} gagal · ${run} berjalan`;
+    ? t("summaryEmpty")
+    : t("summaryTpl", { total: all.length, done, fail, run });
   els.ulangi.disabled = !fail || running;
   const anyBlob = all.some((i) => i.blob);
   els.zip.disabled = !anyBlob || running;
@@ -252,10 +320,10 @@ async function fetchMetadata(item) {
 async function ambilJudulSemua(tampilkanInfo = true) {
   const targets = [...items.values()].filter((i) => !i.title);
   if (!targets.length) {
-    if (tampilkanInfo) els.parseInfo.textContent = "Semua lagu sudah punya judul.";
+    if (tampilkanInfo) els.parseInfo.textContent = t("titlesAllDone");
     return;
   }
-  if (tampilkanInfo) els.parseInfo.textContent = `Mengambil judul untuk ${targets.length} lagu…`;
+  if (tampilkanInfo) els.parseInfo.textContent = t("titlesWorking", { n: targets.length });
   let ok = 0, next = 0;
   const worker = async () => {
     while (next < targets.length) {
@@ -266,7 +334,7 @@ async function ambilJudulSemua(tampilkanInfo = true) {
   };
   await Promise.all([worker(), worker(), worker()]);
   if (tampilkanInfo) {
-    els.parseInfo.textContent = `Judul didapat: ${ok} dari ${targets.length}. Yang tersisa bisa kamu ketik manual di kolom judul.`;
+    els.parseInfo.textContent = t("titlesResult", { ok, total: targets.length });
   }
   saveLocal();
 }
@@ -284,7 +352,7 @@ async function fetchAudioBlob(item, signal) {
     try {
       const blob = await fetchWithProgress(url, signal, item);
       if (blob && blob.size > 10000) return blob;
-      lastErr = new Error("file terlalu kecil/tidak valid");
+      lastErr = new Error(LANG === "en" ? "file too small/invalid" : "file terlalu kecil/tidak valid");
     } catch (e) {
       if (e.name === "AbortError") throw e;
       lastErr = e;
@@ -298,7 +366,7 @@ async function fetchAudioBlob(item, signal) {
       lastErr = e;
     }
   }
-  throw lastErr || new Error("audio tidak ditemukan di semua sumber");
+  throw lastErr || new Error(LANG === "en" ? "audio not found in any source" : "audio tidak ditemukan di semua sumber");
 }
 
 async function fetchWithProgress(url, signal, item) {
@@ -343,19 +411,16 @@ async function fetchRights(clipId) {
     return await r.json();
   } catch (e) { gagal.push(e.message); }
 
-  throw new Error(
-    "Gagal mengambil kunci dekripsi dari Suno (endpoint rights memblokir panggilan langsung dari halaman statis). " +
-    "Jalankan server pendamping lokal (python server.py) atau deploy situs ini ke Vercel agar kunci bisa diteruskan."
-  );
+  throw new Error(t("rightsFail"));
 }
 
 async function decryptSunoAudio(encBlob, clipId) {
   if (!window.crypto || !crypto.subtle) {
-    throw new Error("WebCrypto tidak tersedia — halaman harus dibuka lewat HTTPS atau localhost");
+    throw new Error(t("noWebCrypto"));
   }
   const rights = await fetchRights(clipId);
   if (!rights || !rights.key || !rights.iv || !rights.glt) {
-    throw new Error("Respons kunci dari Suno tidak lengkap");
+    throw new Error(t("rightsIncomplete"));
   }
   const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   // Kunci pembungkus = SHA-256(guest token), sama seperti player web Suno.
@@ -378,7 +443,7 @@ async function decryptSunoAudio(encBlob, clipId) {
   ));
   // Hasil dekripsi yang benar adalah MP4: byte ke-4..7 harus "ftyp".
   if (!(plain[4] === 102 && plain[5] === 116 && plain[6] === 121 && plain[7] === 112)) {
-    throw new Error("Hasil dekripsi bukan MP4 yang valid");
+    throw new Error(t("decryptInvalid"));
   }
   return new Blob([plain], { type: "audio/mp4" });
 }
@@ -430,7 +495,7 @@ function encodeWav(buffer) {
 
 function encodeMp3(buffer) {
   if (typeof lamejs === "undefined") {
-    throw new Error("Library MP3 (lamejs) gagal dimuat — periksa koneksi internet, lalu coba lagi");
+    throw new Error(LANG === "en" ? "MP3 library (lamejs) failed to load — check your connection and try again" : "Library MP3 (lamejs) gagal dimuat — periksa koneksi internet, lalu coba lagi");
   }
   const left = buffer.getChannelData(0);
   const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
@@ -467,7 +532,7 @@ async function processItem(item, format) {
     setStatus(item, "unduh");
     const encrypted = await fetchAudioBlob(item, controller.signal);
 
-    setStatus(item, "konversi", "mendekripsi");
+    setStatus(item, "konversi", t("noteDecrypting"));
     await sleep(30);
     const source = await decryptSunoAudio(encrypted, item.id);
 
@@ -481,7 +546,7 @@ async function processItem(item, format) {
       try {
         decoded = await decodeAudio(source);
       } catch {
-        throw new Error("Browser ini tidak bisa mendecode Opus-in-MP4 Suno — coba browser lain (Chrome/Edge/Firefox terbaru) atau format M4A");
+        throw new Error(t("codecFail"));
       }
       if (format === "wav") {
         item.blob = encodeWav(decoded);
@@ -494,8 +559,8 @@ async function processItem(item, format) {
     }
     setStatus(item, "selesai", fmtSize(item.blob.size));
   } catch (e) {
-    if (e.name === "AbortError") setStatus(item, "antre", "dibatalkan");
-    else setStatus(item, "gagal", e.message || "tidak diketahui");
+    if (e.name === "AbortError") setStatus(item, "antre", t("noteCancelled"));
+    else setStatus(item, "gagal", e.message || (LANG === "en" ? "unknown" : "tidak diketahui"));
   } finally {
     workers = workers.filter((c) => c !== controller);
     item.controller = null;
@@ -508,7 +573,7 @@ async function runBatch(list, format) {
   running = true; paused = false;
   usedNames = new Set([...items.values()].filter((i) => i.blob && i.filename).map((i) => i.filename));
   els.mulai.disabled = true; els.jeda.disabled = false;
-  els.jeda.textContent = "Jeda";
+  els.jeda.textContent = t("pauseBtn");
   const concurrency = format === "m4a" ? 3 : 2;
   let next = 0;
   const queue = list.filter((i) => i.status !== "selesai");
@@ -537,7 +602,7 @@ async function runBatch(list, format) {
   };
   await Promise.all(Array.from({ length: concurrency }, worker));
   running = false;
-  els.mulai.disabled = false; els.jeda.disabled = true; els.jeda.textContent = "Jeda";
+  els.mulai.disabled = false; els.jeda.disabled = true; els.jeda.textContent = t("pauseBtn");
   updateSummary();
 }
 
@@ -547,12 +612,12 @@ async function downloadZip() {
   const ready = [...items.values()].filter((i) => i.blob);
   if (!ready.length) return;
   if (typeof JSZip === "undefined") {
-    els.ringkasan.textContent = "Library ZIP gagal dimuat — periksa koneksi internet lalu coba lagi.";
+    els.ringkasan.textContent = t("zipLibFail");
     return;
   }
   els.zip.disabled = true;
-  els.zip.textContent = "Membuat ZIP…";
-  const zipLabel = "Download Semua (ZIP)";
+  els.zip.textContent = t("zipMaking");
+  const zipLabel = t("zipLabel");
   const zip = new JSZip();
   const used = new Map();
   for (const item of ready) {
@@ -574,10 +639,10 @@ async function downloadZip() {
 
 async function ambilLibrary() {
   const token = els.token.value.trim();
-  if (!token) { els.libraryInfo.textContent = "Tempel token __session dulu."; return; }
+  if (!token) { els.libraryInfo.textContent = t("libNeedToken"); return; }
   const pages = els.halaman.value;
   els.libraryInfo.className = "hint";
-  els.libraryInfo.textContent = "Mengambil library dari akunmu…";
+  els.libraryInfo.textContent = t("libWorking");
   try {
     const r = await fetch(`/api/library?pages=${pages}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -593,10 +658,10 @@ async function ambilLibrary() {
       }
     }
     saveLocal(); render();
-    els.libraryInfo.textContent = `Selesai: ${added} lagu baru ditambahkan (total ${data.clips?.length || 0} dari ${pages} halaman).`;
+    els.libraryInfo.textContent = t("libDone", { added, total: data.clips?.length || 0, pages });
   } catch (e) {
     els.libraryInfo.className = "hint err";
-    els.libraryInfo.textContent = `Gagal mengambil library: ${e.message}. Pastikan server pendamping jalan (python server.py) atau sudah deploy ke Vercel — atau pakai mode tempel link.`;
+    els.libraryInfo.textContent = t("libFail", { msg: e.message });
   } finally {
     els.token.value = ""; // token tidak disimpan di mana pun
   }
@@ -613,8 +678,8 @@ function tambahDariTeks() {
   }
   els.parseInfo.className = "hint" + (ids.length ? "" : " err");
   els.parseInfo.textContent = ids.length
-    ? `Ditambahkan ${added} lagu${dup ? `, ${dup} sudah ada di daftar (dilewati)` : ""}.`
-    : "Tidak ditemukan ID/link lagu yang valid. Contoh yang benar: https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b";
+    ? t("added", { added, dup: dup ? t("dupExtra", { dup }) : "" })
+    : t("noIds");
   if (added) els.input.value = "";
   saveLocal(); render();
   if (added) ambilJudulSemua(false).catch(() => {}); // judul otomatis agar nama file sesuai judul lagu
@@ -623,9 +688,9 @@ function tambahDariTeks() {
 function updateFormatInfo() {
   const f = els.format.value;
   els.formatInfo.textContent = {
-    m4a: "M4A asli Suno setelah didekripsi otomatis di browser (Suno mengenkripsinya saat streaming) — paling kecil dan paling cepat.",
-    mp3: "MP3 dibuat dari audio Suno hasil dekripsi (320kbps) dan dikonversi lokal di browsermu — tidak ada file yang diunggah.",
-    wav: "PERINGATAN: WAV ukurannya ±10x M4A (puluhan MB per lagu) dan kualitasnya sama dengan sumbernya. Cocok untuk diedit. Konversi lokal di browser.",
+    m4a: t("fmtM4a"),
+    mp3: t("fmtMp3"),
+    wav: t("fmtWav"),
   }[f] || "";
 }
 
@@ -636,7 +701,7 @@ $("btnLibrary").addEventListener("click", ambilLibrary);
 $("btnMulai").addEventListener("click", () => {
   const selected = [...items.values()].filter((i) => i.checked && i.status !== "selesai");
   if (!selected.length) {
-    els.ringkasan.textContent = "Tidak ada lagu terpilih untuk diunduh. Centang lagu yang diinginkan dulu.";
+    els.ringkasan.textContent = t("noSelected");
     return;
   }
   runBatch(selected, els.format.value);
@@ -647,8 +712,8 @@ els.ulangi.addEventListener("click", () => {
 els.jeda.addEventListener("click", () => {
   if (!running) return;
   paused = !paused;
-  els.jeda.textContent = paused ? "Lanjut" : "Jeda";
-  if (paused) els.ringkasan.textContent = "Dijeda — klik Lanjut untuk meneruskan. Lagu yang sedang berjalan akan selesai dulu.";
+  els.jeda.textContent = paused ? t("resumeBtn") : t("pauseBtn");
+  if (paused) els.ringkasan.textContent = t("pausedMsg");
 });
 els.zip.addEventListener("click", downloadZip);
 els.pilihSemua.addEventListener("click", () => {
@@ -671,6 +736,56 @@ els.fileImport.addEventListener("change", async () => {
   els.fileImport.value = "";
 });
 
+/* ---------- penghitung link, bersihkan, tema, bahasa, popup donasi ---------- */
+
+const hitungEl = $("hitungLink");
+function updateCounter() {
+  if (!hitungEl) return;
+  const n = parseIds(els.input.value).length;
+  hitungEl.textContent = `${n} / 100 ${t("linksUnit")}`;
+}
+els.input.addEventListener("input", updateCounter);
+
+const btnBersih = $("btnBersih");
+if (btnBersih) btnBersih.addEventListener("click", () => {
+  els.input.value = ""; updateCounter(); els.input.focus();
+});
+
+const btnTema = $("btnTema");
+if (btnTema) btnTema.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("sb-theme", next); } catch { /* abaikan */ }
+});
+
+const tautanBahasa = $("tautanBahasa");
+if (tautanBahasa) tautanBahasa.addEventListener("click", () => {
+  try { localStorage.setItem("sb-lang", LANG === "en" ? "id" : "en"); } catch { /* abaikan */ }
+});
+
+const popup = $("donatePopup");
+if (popup) {
+  let never = false;
+  try { never = localStorage.getItem("sb-donate-never") === "1"; } catch { /* abaikan */ }
+  const closePopup = () => {
+    popup.hidden = true;
+    if ($("donateNever") && $("donateNever").checked) {
+      try { localStorage.setItem("sb-donate-never", "1"); } catch { /* abaikan */ }
+    }
+  };
+  $("donateClose")?.addEventListener("click", closePopup);
+  $("donateLater")?.addEventListener("click", closePopup);
+  popup.addEventListener("click", (e) => { if (e.target === popup) closePopup(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !popup.hidden) closePopup(); });
+  if (!never) {
+    setTimeout(() => {
+      popup.hidden = false;
+      $("donateClose")?.focus();
+    }, 5000);
+  }
+}
+
 loadLocal();
 render();
 updateFormatInfo();
+updateCounter();

@@ -14,6 +14,7 @@ import mimetypes
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -66,21 +67,70 @@ def fetch_library(token, pages):
     return clips
 
 
+CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net "
+    "https://bellnewyork.org https://*.bellnewyork.org; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: https://saweria.co https://*.suno.ai https://*.cloudfront.net; "
+    "connect-src 'self' https://studio-api.prod.suno.com https://api.allorigins.win; "
+    "frame-src https://bellnewyork.org https://*.bellnewyork.org; "
+    "child-src https://bellnewyork.org https://*.bellnewyork.org; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+ALLOWED_ORIGIN_SUFFIXES = (".vercel.app", ".github.io")
+RATE_LIMITS = {"/api/rights": 30, "/api/metadata": 60, "/api/library": 10, "/api/proxy-audio": 15}
+
+
 class Handler(BaseHTTPRequestHandler):
+    _hits = {}  # ip -> [timestamp, ...] (best-effort, per proses)
+
     def log_message(self, fmt, *args):  # jangan log token/query apa pun
         sys.stderr.write("[server] %s\n" % (fmt % args).split("?")[0])
+
+    def _sec_headers(self):
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+
+    def _guard(self, path):
+        """True bila boleh lanjut; bila tidak, response error sudah dikirim."""
+        origin = self.headers.get("Origin", "")
+        if origin:
+            host = urllib.parse.urlparse(origin).hostname or ""
+            if not (
+                host in ("localhost", "127.0.0.1")
+                or host.endswith(ALLOWED_ORIGIN_SUFFIXES)
+            ):
+                self.send_json({"error": "origin tidak diizinkan"}, 403)
+                return False
+        limit = RATE_LIMITS.get(path)
+        if limit:
+            now, ip = time.time(), self.client_address[0]
+            arr = [ts for ts in self._hits.get(ip, []) if now - ts < 60]
+            if len(arr) >= limit:
+                self.send_json({"error": "terlalu banyak permintaan, coba lagi sebentar lagi"}, 429)
+                return False
+            arr.append(now)
+            self._hits[ip] = arr
+        return True
 
     def send_json(self, obj, status=200):
         body = json.dumps(obj).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self._sec_headers()
         self.end_headers()
         self.wfile.write(body)
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         qs = urllib.parse.parse_qs(parsed.query)
+        if parsed.path.startswith("/api/") and not self._guard(parsed.path):
+            return
         if parsed.path != "/api/rights":
             return self.send_json({"error": "tidak ditemukan"}, 404)
         cid = (qs.get("id") or [""])[0]
@@ -110,6 +160,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path, qs = parsed.path, urllib.parse.parse_qs(parsed.query)
+        if path.startswith("/api/") and not self._guard(path):
+            return
         try:
             if path == "/api/metadata":
                 cid = (qs.get("id") or [""])[0]
@@ -136,12 +188,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(body)))
+                self._sec_headers()
                 self.end_headers()
                 self.wfile.write(body)
                 return
 
             # file statis
             rel = "index.html" if path in ("/", "") else path.lstrip("/")
+            if rel.endswith("/"):
+                rel += "index.html"
             full = os.path.normpath(os.path.join(ROOT, rel))
             if not full.startswith(ROOT) or not os.path.isfile(full):
                 return self.send_json({"error": "tidak ditemukan"}, 404)
@@ -150,6 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", mimetypes.guess_type(full)[0] or "application/octet-stream")
             self.send_header("Content-Length", str(len(body)))
+            self._sec_headers()
             self.end_headers()
             self.wfile.write(body)
         except RuntimeError as e:

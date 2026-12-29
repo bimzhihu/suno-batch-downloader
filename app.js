@@ -604,12 +604,21 @@ async function runBatch(list, format) {
   running = false;
   els.mulai.disabled = false; els.jeda.disabled = true; els.jeda.textContent = t("pauseBtn");
   updateSummary();
+
+  // Alur satu klik: batch selesai → hasil langsung terunduh otomatis.
+  // Browser memblokir banyak unduhan file sekaligus, jadi hasilnya satu ZIP
+  // (atau file tunggal bila hanya satu lagu). Tombol Download Semua tetap ada untuk mengunduh ulang.
+  const doneNow = queue.filter((i) => i.blob);
+  try {
+    if (doneNow.length === 1) downloadBlob(doneNow[0].blob, doneNow[0].filename);
+    else if (doneNow.length > 1) await downloadZip(doneNow);
+  } catch { /* pengunduhan manual lewat tombol tetap tersedia */ }
 }
 
 /* ---------- ZIP ---------- */
 
-async function downloadZip() {
-  const ready = [...items.values()].filter((i) => i.blob);
+async function downloadZip(onlyItems) {
+  const ready = (onlyItems || [...items.values()]).filter((i) => i.blob);
   if (!ready.length) return;
   if (typeof JSZip === "undefined") {
     els.ringkasan.textContent = t("zipLibFail");
@@ -699,6 +708,8 @@ $("btnTambah").addEventListener("click", tambahDariTeks);
 $("btnJudul").addEventListener("click", ambilJudulSemua);
 $("btnLibrary").addEventListener("click", ambilLibrary);
 $("btnMulai").addEventListener("click", () => {
+  // Alur satu klik: link di kotak langsung masuk daftar, lalu batch berjalan.
+  if (els.input.value.trim()) tambahDariTeks();
   const selected = [...items.values()].filter((i) => i.checked && i.status !== "selesai");
   if (!selected.length) {
     els.ringkasan.textContent = t("noSelected");

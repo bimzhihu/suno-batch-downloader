@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/proxy-audio.js": { "maxDuration": 60 },
+    "api/library.js": { "maxDuration": 60 },
+    "api/metadata.js": { "maxDuration": 30 }
+  }
+}

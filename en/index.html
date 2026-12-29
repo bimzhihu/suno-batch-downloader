@@ -92,6 +92,15 @@
       <textarea id="inputLinks" rows="5" spellcheck="false"
         placeholder="https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b"></textarea>
       <div class="row">
+        <label for="formatPilih">Format</label>
+        <select id="formatPilih">
+          <option value="m4a" selected>M4A — original Suno (auto-decrypted)</option>
+          <option value="mp3">MP3 — local conversion 320kbps</option>
+          <option value="wav">WAV — local conversion (large, same quality as source)</option>
+        </select>
+      </div>
+      <p id="formatInfo" class="hint"></p>
+      <div class="row">
         <button id="btnTambah" class="primary" type="button">Add to list</button>
         <button id="btnMulai" class="primary big" type="button">Start Download</button>
         <button id="btnBersih" type="button">Clear</button>
@@ -114,16 +123,9 @@
   <section aria-labelledby="batchjudul">
     <div class="row toolbar">
       <h2 id="batchjudul" class="toolbar-title">Download your songs</h2>
-      <label for="formatPilih">Format</label>
-      <select id="formatPilih">
-        <option value="m4a" selected>M4A — original Suno (auto-decrypted)</option>
-        <option value="mp3">MP3 — local conversion 320kbps</option>
-        <option value="wav">WAV — local conversion (large, same quality as source)</option>
-      </select>
       <button id="btnJeda" type="button" disabled>Pause</button>
       <button id="btnUlangi" type="button" disabled>Retry failed</button>
     </div>
-    <p id="formatInfo" class="hint"></p>
     <p id="ringkasan" class="hint" role="status">No songs yet. Paste links at the top to get started.</p>
 
     <div id="daftarKepala" class="list-head" hidden>
@@ -243,7 +245,7 @@
           <a class="social-btn" href="https://www.threads.com/@bimzalfizayn" target="_blank" rel="noopener" aria-label="Threads">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 2.5c3.2 0 5.6 1.2 7.3 3.4l-1.9 1.5c-1.3-1.7-3-2.6-5.4-2.6-3.3 0-5.8 2.2-5.8 5.7 0 3.4 2.4 5.6 5.7 5.6 2 0 3.6-.9 4.1-2.2-.1-1-1-1.7-2.6-1.8l-2-.1.2-2.2 3.4.2c2.4.2 4.1 1.5 4.3 3.6.2 3-2.6 5.2-6.3 5.2-4.8 0-8.2-3.4-8.2-8.3 0-4.9 3.5-8 7.2-8z"/></svg>
           </a>
-          <a href="https://saweria.co/widgets/qr?streamKey=4897d5a5354eaaac2fc38d21701cc881" target="_blank" rel="noopener">Support via Saweria</a>
+          <a href="https://saweria.co/b699gg" target="_blank" rel="noopener">Support via Saweria</a>
         </div>
       </div>
       <nav aria-label="Footer navigation">
@@ -257,7 +259,7 @@
 
   <section class="donate-block" aria-labelledby="donasiJudul">
     <img class="donate-qr" loading="lazy" width="180" height="180"
-      src="https://saweria.co/widgets/qr?streamKey=4897d5a5354eaaac2fc38d21701cc881"
+      src="../saweria-qr.png"
       alt="Saweria QR code for donations">
     <div>
       <h2 id="donasiJudul">Helped by this tool?</h2>
@@ -272,7 +274,7 @@
     <h2 id="popupJudul">Like this free tool?</h2>
     <p>If this tool helped you, a small donation via Saweria means a lot for server costs and development time.</p>
     <img class="popup-qr" width="220" height="220"
-      src="https://saweria.co/widgets/qr?streamKey=4897d5a5354eaaac2fc38d21701cc881"
+      src="../saweria-qr.png"
       alt="Saweria QR code for donations">
     <label class="popup-never"><input id="donateNever" type="checkbox"> Don't show again on this device</label>
     <button id="donateLater" class="popup-later" type="button">Maybe later</button>

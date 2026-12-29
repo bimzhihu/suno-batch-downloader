@@ -1,8 +1,10 @@
 "use strict";
 
-/* Suno Batch Downloader — semua proses (unduh, konversi, ZIP) berjalan di browser.
-   Sumber audio Suno saat ini adalah M4A di CloudFront; URL-nya berpola tetap dari ID lagu
-   sehingga bisa dibentuk langsung tanpa API key. MP3/WAV dibuat lokal dari M4A tersebut. */
+/* Suno Batch Downloader — semua proses (unduh, dekripsi, konversi, ZIP) berjalan di browser.
+   Sumber audio Suno saat ini adalah MP4 (Opus) terenkripsi AES-CTR di CloudFront; URL-nya berpola
+   tetap dari ID lagu. Kunci per-lagu diminta dari endpoint lisensi resmi Suno (/api/mango/rights,
+   persis seperti yang dipakai player web Suno), lalu file didekripsi lokal dengan WebCrypto.
+   MP3/WAV kemudian dibuat lokal dari audio hasil dekripsi tersebut. */
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const CLOUDFRONT = (id) => `https://d2lwuy8qc234o3.cloudfront.net/1/clip/${id}.m4a`;
@@ -48,6 +50,19 @@ function sanitize(name) {
 
 function fileNameFor(item, ext) {
   return `${sanitize(item.title || item.id)}.${ext}`;
+}
+
+let usedNames = new Set();
+function assignName(item, ext) {
+  // Nama dari judul. Judul kembar dalam satu batch diberi akhiran " (Version 1)", " (Version 2)", dst
+  // (ditentukan di runBatch dari urutan antrean). usedNames hanya pengaman terakhir bila masih bentrok.
+  const base = sanitize(item.title || item.id) + (item._versionSuffix || "");
+  let name = `${base}.${ext}`;
+  let n = 1;
+  while (usedNames.has(name)) { n++; name = `${base} (${n}).${ext}`; }
+  usedNames.add(name);
+  item.filename = name;
+  return name;
 }
 
 function fmtSize(bytes) {
@@ -200,7 +215,19 @@ async function fetchMetadata(item) {
     }
   } catch { /* lanjut ke cara berikutnya */ }
 
-  // 2) CORS proxy publik sebagai cadangan (tanpa server pendamping).
+  // 2) Endpoint clip publik Suno (tanpa login) — berguna bila CORS mengizinkan origin ini.
+  try {
+    const r = await fetch(`https://studio-api.prod.suno.com/api/clip/${item.id}`, { signal: withTimeout(15000).signal });
+    if (r.ok) {
+      const d = await r.json();
+      if (d.title) item.title = d.title;
+      const media = (d.media_urls || []).find((m) => m.delivery === "progressive") || (d.media_urls || [])[0];
+      if (media && media.url) item._audioUrl = media.url;
+      if (item.title) return true;
+    }
+  } catch { /* lanjut ke cara berikutnya */ }
+
+  // 3) CORS proxy publik sebagai cadangan (tanpa server pendamping).
   try {
     const pageUrl = encodeURIComponent(`https://suno.com/song/${item.id}`);
     const r = await fetch(`https://api.allorigins.win/raw?url=${pageUrl}`, { signal: withTimeout(25000).signal });
@@ -216,10 +243,13 @@ async function fetchMetadata(item) {
   return false;
 }
 
-async function ambilJudulSemua() {
+async function ambilJudulSemua(tampilkanInfo = true) {
   const targets = [...items.values()].filter((i) => !i.title);
-  if (!targets.length) { els.parseInfo.textContent = "Semua lagu sudah punya judul."; return; }
-  els.parseInfo.textContent = `Mengambil judul untuk ${targets.length} lagu…`;
+  if (!targets.length) {
+    if (tampilkanInfo) els.parseInfo.textContent = "Semua lagu sudah punya judul.";
+    return;
+  }
+  if (tampilkanInfo) els.parseInfo.textContent = `Mengambil judul untuk ${targets.length} lagu…`;
   let ok = 0, next = 0;
   const worker = async () => {
     while (next < targets.length) {
@@ -229,7 +259,9 @@ async function ambilJudulSemua() {
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  els.parseInfo.textContent = `Judul didapat: ${ok} dari ${targets.length}. Yang tersisa bisa kamu ketik manual di kolom judul.`;
+  if (tampilkanInfo) {
+    els.parseInfo.textContent = `Judul didapat: ${ok} dari ${targets.length}. Yang tersisa bisa kamu ketik manual di kolom judul.`;
+  }
   saveLocal();
 }
 
@@ -280,6 +312,69 @@ async function fetchWithProgress(url, signal, item) {
     if (signal && signal.aborted) throw new DOMException("Dibatalkan", "AbortError");
   }
   return new Blob(chunks, { type: res.headers.get("Content-Type") || "" });
+}
+
+/* ---------- dekripsi audio Suno (AES-CTR, kunci dari endpoint lisensi resmi) ---------- */
+
+async function fetchRights(clipId) {
+  const gagal = [];
+  // 1) Server pendamping (/api/rights) — server.py lokal atau fungsi Vercel.
+  try {
+    const r = await fetch(`/api/rights?id=${clipId}`, { method: "POST", signal: withTimeout(20000).signal });
+    if (r.ok) return await r.json();
+    gagal.push(`server pendamping HTTP ${r.status}`);
+  } catch (e) { gagal.push(e.message); }
+
+  // 2) Langsung ke endpoint lisensi Suno (hanya lolos bila CORS mengizinkan origin ini).
+  try {
+    const r = await fetch("https://studio-api.prod.suno.com/api/mango/rights", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content_params: { content_id: clipId, content_type: "clip" } }),
+      signal: withTimeout(20000).signal,
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } catch (e) { gagal.push(e.message); }
+
+  throw new Error(
+    "Gagal mengambil kunci dekripsi dari Suno (endpoint rights memblokir panggilan langsung dari halaman statis). " +
+    "Jalankan server pendamping lokal (python server.py) atau deploy situs ini ke Vercel agar kunci bisa diteruskan."
+  );
+}
+
+async function decryptSunoAudio(encBlob, clipId) {
+  if (!window.crypto || !crypto.subtle) {
+    throw new Error("WebCrypto tidak tersedia — halaman harus dibuka lewat HTTPS atau localhost");
+  }
+  const rights = await fetchRights(clipId);
+  if (!rights || !rights.key || !rights.iv || !rights.glt) {
+    throw new Error("Respons kunci dari Suno tidak lengkap");
+  }
+  const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  // Kunci pembungkus = SHA-256(guest token), sama seperti player web Suno.
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rights.glt));
+  const unwrapKey = await crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["decrypt"]);
+  const aad = new TextEncoder().encode(clipId);
+  async function unwrap(wrappedB64) {
+    const blob = fromB64(wrappedB64);
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: blob.slice(0, 12), additionalData: aad },
+      unwrapKey, blob.slice(12)
+    );
+    return new Uint8Array(plain);
+  }
+  const key = await unwrap(rights.key);
+  const iv = await unwrap(rights.iv);
+  const aesKey = await crypto.subtle.importKey("raw", key, { name: "AES-CTR" }, false, ["decrypt"]);
+  const plain = new Uint8Array(await crypto.subtle.decrypt(
+    { name: "AES-CTR", counter: iv, length: 128 }, aesKey, await encBlob.arrayBuffer()
+  ));
+  // Hasil dekripsi yang benar adalah MP4: byte ke-4..7 harus "ftyp".
+  if (!(plain[4] === 102 && plain[5] === 116 && plain[6] === 121 && plain[7] === 112)) {
+    throw new Error("Hasil dekripsi bukan MP4 yang valid");
+  }
+  return new Blob([plain], { type: "audio/mp4" });
 }
 
 /* ---------- konversi lokal ---------- */
@@ -360,24 +455,35 @@ async function processItem(item, format) {
   item.controller = controller;
   workers.push(controller);
   try {
+    // Judul diambil dulu agar nama file memakai judul lagu, bukan ID.
+    if (!item.title) { await fetchMetadata(item); saveLocal(); renderRow(item); }
+
     setStatus(item, "unduh");
-    const source = await fetchAudioBlob(item, controller.signal);
+    const encrypted = await fetchAudioBlob(item, controller.signal);
+
+    setStatus(item, "konversi", "mendekripsi");
+    await sleep(30);
+    const source = await decryptSunoAudio(encrypted, item.id);
 
     if (format === "m4a") {
-      item.blob = source.type.startsWith("audio/mp4") || source.type === ""
-        ? new Blob([source], { type: "audio/mp4" }) : source;
-      item.filename = fileNameFor(item, "m4a");
+      item.blob = source;
+      assignName(item, "m4a");
     } else {
       setStatus(item, "konversi");
       await sleep(30); // beri UI kesempatan menggambar status sebelum blok konversi
-      const decoded = await decodeAudio(source);
+      let decoded;
+      try {
+        decoded = await decodeAudio(source);
+      } catch {
+        throw new Error("Browser ini tidak bisa mendecode Opus-in-MP4 Suno — coba browser lain (Chrome/Edge/Firefox terbaru) atau format M4A");
+      }
       if (format === "wav") {
         item.blob = encodeWav(decoded);
-        item.filename = fileNameFor(item, "wav");
+        assignName(item, "wav");
       } else {
         const rendered = await resample44100(decoded);
         item.blob = encodeMp3(rendered);
-        item.filename = fileNameFor(item, "mp3");
+        assignName(item, "mp3");
       }
     }
     setStatus(item, "selesai", fmtSize(item.blob.size));
@@ -394,11 +500,25 @@ async function processItem(item, format) {
 async function runBatch(list, format) {
   if (running) return;
   running = true; paused = false;
+  usedNames = new Set([...items.values()].filter((i) => i.blob && i.filename).map((i) => i.filename));
   els.mulai.disabled = true; els.jeda.disabled = false;
   els.jeda.textContent = "Jeda";
   const concurrency = format === "m4a" ? 3 : 2;
   let next = 0;
   const queue = list.filter((i) => i.status !== "selesai");
+
+  // Judul kembar dalam batch ini → beri nomor versi sesuai urutan antrean: (Version 1), (Version 2), ...
+  const titleGroups = new Map();
+  for (const item of queue) {
+    const key = sanitize(item.title || item.id).toLowerCase();
+    if (!titleGroups.has(key)) titleGroups.set(key, []);
+    titleGroups.get(key).push(item);
+  }
+  for (const group of titleGroups.values()) {
+    group.forEach((item, idx) => {
+      item._versionSuffix = group.length > 1 ? ` (Version ${idx + 1})` : "";
+    });
+  }
 
   const worker = async () => {
     while (next < queue.length) {
@@ -490,13 +610,14 @@ function tambahDariTeks() {
     : "Tidak ditemukan ID/link lagu yang valid. Contoh yang benar: https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b";
   if (added) els.input.value = "";
   saveLocal(); render();
+  if (added) ambilJudulSemua(false).catch(() => {}); // judul otomatis agar nama file sesuai judul lagu
 }
 
 function updateFormatInfo() {
   const f = els.format.value;
   els.formatInfo.textContent = {
-    m4a: "M4A adalah file asli Suno — diunduh apa adanya, paling kecil dan paling cepat.",
-    mp3: "MP3 dibuat dari M4A sumber (320kbps) dan dikonversi lokal di browsermu — tidak ada file yang diunggah.",
+    m4a: "M4A asli Suno setelah didekripsi otomatis di browser (Suno mengenkripsinya saat streaming) — paling kecil dan paling cepat.",
+    mp3: "MP3 dibuat dari audio Suno hasil dekripsi (320kbps) dan dikonversi lokal di browsermu — tidak ada file yang diunggah.",
     wav: "PERINGATAN: WAV ukurannya ±10x M4A (puluhan MB per lagu) dan kualitasnya sama dengan sumbernya. Cocok untuk diedit. Konversi lokal di browser.",
   }[f] || "";
 }

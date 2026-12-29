@@ -11,9 +11,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "id tidak valid" });
   }
   try {
+    const auth = String(req.headers.authorization || "");
     const upstream = await fetch("https://studio-api.prod.suno.com/api/mango/rights", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(auth ? { Authorization: auth } : {}) },
       body: JSON.stringify({ content_params: { content_id: id, content_type: "clip" } }),
     });
     if (!upstream.ok) {

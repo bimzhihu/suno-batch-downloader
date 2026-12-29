@@ -42,6 +42,8 @@ const STR = {
     pausedMsg: "Dijeda — klik Lanjut untuk meneruskan. Lagu yang sedang berjalan akan selesai dulu.",
     noSelected: "Tidak ada lagu terpilih untuk diunduh. Centang lagu yang diinginkan dulu.",
     pauseBtn: "Jeda", resumeBtn: "Lanjut",
+    audioForbidden: "Suno menolak akses audio lagu ini (403) — lagu mungkin privat, dihapus, atau URL medianya sudah tidak berlaku",
+    audioNotFound: "audio tidak ditemukan di semua sumber",
   },
   en: {
     linksUnit: "links", added: "Added {added} songs{dup}.", dupExtra: ", {dup} already in the list (skipped)",
@@ -71,6 +73,8 @@ const STR = {
     pausedMsg: "Paused — click Resume to continue. Running songs will finish first.",
     noSelected: "No songs selected to download. Tick the songs you want first.",
     pauseBtn: "Pause", resumeBtn: "Resume",
+    audioForbidden: "Suno refused access to this song's audio (403) — the song may be private, deleted, or its media URL has expired",
+    audioNotFound: "audio not found in any source",
   },
 };
 function t(key, vars = {}) {
@@ -91,6 +95,8 @@ const els = {
 
 /** @type {Map<string, {id:string,title:string,status:string,note:string,blob:Blob|null,filename:string,checked:boolean,controller:AbortController|null}>} */
 const items = new Map();
+/** Token __session milik pengguna — hanya di memori tab, untuk lagu privat. Tidak pernah disimpan. */
+let sessionToken = "";
 let running = false;
 let paused = false;
 let workers = []; // AbortController per lagu yang sedang jalan
@@ -280,7 +286,10 @@ function downloadBlob(blob, filename) {
 async function fetchMetadata(item) {
   // 1) Server pendamping (/api/metadata) — server.py lokal atau fungsi Vercel.
   try {
-    const r = await fetch(`/api/metadata?id=${item.id}`, { signal: withTimeout(20000).signal });
+    const r = await fetch(`/api/metadata?id=${item.id}`, {
+      headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+      signal: withTimeout(20000).signal,
+    });
     if (r.ok) {
       const data = await r.json();
       if (data.title) item.title = data.title;
@@ -309,7 +318,7 @@ async function fetchMetadata(item) {
       const html = await r.text();
       const t = html.match(/<title>([^<]+)<\/title>/i);
       if (t) item.title = t[1].replace(/\s+by\s+.+?\s*\|\s*Suno$/i, "").trim();
-      const m = html.match(/https:\/\/d2lwuy8qc234o3\.cloudfront\.net\/1\/clip\/[0-9a-f-]+\.m4a/i);
+      const m = html.match(/https:\/\/[^"'\s]+\.cloudfront\.net[^"'\s]*\.m4a/i);
       if (m) item._audioUrl = m[0];
       return !!item.title;
     }
@@ -366,7 +375,8 @@ async function fetchAudioBlob(item, signal) {
       lastErr = e;
     }
   }
-  throw lastErr || new Error(LANG === "en" ? "audio not found in any source" : "audio tidak ditemukan di semua sumber");
+  if (lastErr && /403/.test(lastErr.message)) throw new Error(t("audioForbidden"));
+  throw lastErr || new Error(t("audioNotFound"));
 }
 
 async function fetchWithProgress(url, signal, item) {
@@ -394,7 +404,11 @@ async function fetchRights(clipId) {
   const gagal = [];
   // 1) Server pendamping (/api/rights) — server.py lokal atau fungsi Vercel.
   try {
-    const r = await fetch(`/api/rights?id=${clipId}`, { method: "POST", signal: withTimeout(20000).signal });
+    const r = await fetch(`/api/rights?id=${clipId}`, {
+      method: "POST",
+      headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+      signal: withTimeout(20000).signal,
+    });
     if (r.ok) return await r.json();
     gagal.push(`server pendamping HTTP ${r.status}`);
   } catch (e) { gagal.push(e.message); }
@@ -403,7 +417,10 @@ async function fetchRights(clipId) {
   try {
     const r = await fetch("https://studio-api.prod.suno.com/api/mango/rights", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
+      },
       body: JSON.stringify({ content_params: { content_id: clipId, content_type: "clip" } }),
       signal: withTimeout(20000).signal,
     });
@@ -419,12 +436,14 @@ async function decryptSunoAudio(encBlob, clipId) {
     throw new Error(t("noWebCrypto"));
   }
   const rights = await fetchRights(clipId);
-  if (!rights || !rights.key || !rights.iv || !rights.glt) {
+  const unwrapSecret = sessionToken || rights?.glt || "";
+  if (!rights || !rights.key || !rights.iv || !unwrapSecret) {
     throw new Error(t("rightsIncomplete"));
   }
   const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  // Kunci pembungkus = SHA-256(guest token), sama seperti player web Suno.
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rights.glt));
+  // Kunci pembungkus = SHA-256(token/guest token), sama seperti player web Suno:
+  // bila ada token pengguna, player memakai token itulah sebagai rahasia unwrap.
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(unwrapSecret));
   const unwrapKey = await crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["decrypt"]);
   const aad = new TextEncoder().encode(clipId);
   async function unwrap(wrappedB64) {
@@ -526,8 +545,12 @@ async function processItem(item, format) {
   item.controller = controller;
   workers.push(controller);
   try {
-    // Judul diambil dulu agar nama file memakai judul lagu, bukan ID.
-    if (!item.title) { await fetchMetadata(item); saveLocal(); renderRow(item); }
+    // Metadata diambil dulu: judul untuk nama file, dan URL media resmi
+    // (host CDN Suno berbeda antar lagu — tidak boleh menebak pola URL lama).
+    if (!item._audioUrl && !item._metaTried) {
+      item._metaTried = 1;
+      await fetchMetadata(item); saveLocal(); renderRow(item);
+    }
 
     setStatus(item, "unduh");
     const encrypted = await fetchAudioBlob(item, controller.signal);
@@ -649,6 +672,7 @@ async function downloadZip(onlyItems) {
 async function ambilLibrary() {
   const token = els.token.value.trim();
   if (!token) { els.libraryInfo.textContent = t("libNeedToken"); return; }
+  sessionToken = token; // disimpan hanya di memori tab untuk lagu privat; kotak dikosongkan di finally
   const pages = els.halaman.value;
   els.libraryInfo.className = "hint";
   els.libraryInfo.textContent = t("libWorking");
@@ -708,6 +732,8 @@ $("btnTambah").addEventListener("click", tambahDariTeks);
 $("btnJudul").addEventListener("click", ambilJudulSemua);
 $("btnLibrary").addEventListener("click", ambilLibrary);
 $("btnMulai").addEventListener("click", () => {
+  // Token (bila ditempel di kotak library) ditangkap ke memori untuk lagu privat, lalu kotaknya dikosongkan.
+  if (els.token.value.trim()) { sessionToken = els.token.value.trim(); els.token.value = ""; }
   // Alur satu klik: link di kotak langsung masuk daftar, lalu batch berjalan.
   if (els.input.value.trim()) tambahDariTeks();
   const selected = [...items.values()].filter((i) => i.checked && i.status !== "selesai");

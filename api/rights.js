@@ -1,7 +1,11 @@
 // Vercel serverless: teruskan permintaan kunci dekripsi ke endpoint lisensi resmi Suno
 // (/api/mango/rights) — persis yang dipakai player web Suno. Kunci hanya diteruskan,
 // dekripsi AES dilakukan di browser pengguna dengan WebCrypto.
+import { guard } from "./_guard.js";
+
 export default async function handler(req, res) {
+  if (!guard(req, res, 30)) return;
+  res.setHeader("Cache-Control", "no-store");
   const id = String(req.query.id || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return res.status(400).json({ error: "id tidak valid" });

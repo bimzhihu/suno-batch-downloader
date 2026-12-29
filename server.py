@@ -33,7 +33,30 @@ def fetch(url, headers=None, timeout=30):
     return urllib.request.urlopen(req, timeout=timeout)
 
 
-def parse_metadata(clip_id):
+def parse_metadata(clip_id, auth_header=""):
+    # 1) Jalur utama: endpoint clip Suno — berisi judul + URL media resmi
+    #    (host CDN bisa berbeda-beda antar lagu, jadi jangan menebak pola URL).
+    #    Lagu privat menjawab 404 tanpa auth; bila pengguna menyertakan token __session
+    #    miliknya sendiri, token itu diteruskan apa adanya untuk lagu miliknya.
+    try:
+        headers = {"Authorization": auth_header} if auth_header else {}
+        with fetch(f"https://studio-api.prod.suno.com/api/clip/{clip_id}", headers) as resp:
+            data = json.load(resp)
+        media = None
+        for m in data.get("media_urls") or []:
+            if m.get("delivery") == "progressive":
+                media = m
+                break
+        if media is None and data.get("media_urls"):
+            media = data["media_urls"][0]
+        title = data.get("title") or ""
+        audio_url = (media or {}).get("url") or None
+        if title or audio_url:
+            return {"id": clip_id, "title": title, "audio_url": audio_url}
+    except Exception:
+        pass
+
+    # 2) Cadangan: scrape halaman publik lagu.
     with fetch(f"https://suno.com/song/{clip_id}") as resp:
         html = resp.read().decode("utf-8", "ignore")
     title = ""
@@ -44,7 +67,7 @@ def parse_metadata(clip_id):
         m = re.search(r'property="og:title" content="([^"]+)"', html, re.I)
         if m:
             title = unescape(m.group(1)).strip()
-    m = re.search(r"https://d2lwuy8qc234o3\.cloudfront\.net/1/clip/[0-9a-f-]+\.m4a", html, re.I)
+    m = re.search(r"https://[^\"'\s]+\.cloudfront\.net[^\"'\s]*\.m4a", html, re.I)
     return {"id": clip_id, "title": title, "audio_url": m.group(0) if m else None}
 
 
@@ -140,10 +163,14 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(
                 {"content_params": {"content_id": cid, "content_type": "clip"}}
             ).encode()
+            rights_headers = {"User-Agent": UA, "Content-Type": "application/json"}
+            auth = self.headers.get("Authorization", "")
+            if auth:
+                rights_headers["Authorization"] = auth
             req = urllib.request.Request(
                 "https://studio-api.prod.suno.com/api/mango/rights",
                 data=body,
-                headers={"User-Agent": UA, "Content-Type": "application/json"},
+                headers=rights_headers,
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=20) as resp:
@@ -167,7 +194,7 @@ class Handler(BaseHTTPRequestHandler):
                 cid = (qs.get("id") or [""])[0]
                 if not UUID_RE.match(cid):
                     return self.send_json({"error": "id tidak valid"}, 400)
-                return self.send_json(parse_metadata(cid))
+                return self.send_json(parse_metadata(cid, self.headers.get("Authorization", "")))
 
             if path == "/api/library":
                 auth = self.headers.get("Authorization", "")

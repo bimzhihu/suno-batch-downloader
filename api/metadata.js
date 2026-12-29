@@ -2,7 +2,11 @@
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
+import { guard } from "./_guard.js";
+
 export default async function handler(req, res) {
+  if (!guard(req, res, 60)) return;
+  res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
   const id = String(req.query.id || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return res.status(400).json({ error: "id tidak valid" });

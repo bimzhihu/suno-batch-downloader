@@ -18,7 +18,7 @@ const els = {
   format: $("formatPilih"), formatInfo: $("formatInfo"),
   mulai: $("btnMulai"), jeda: $("btnJeda"), ulangi: $("btnUlangi"), zip: $("btnZip"),
   pilihSemua: $("btnPilihSemua"), hapusPilih: $("btnHapusPilih"), hapusSelesai: $("btnHapusSelesai"),
-  tbody: $("isiTabel"), ringkasan: $("ringkasan"),
+  tbody: $("isiTabel"), ringkasan: $("ringkasan"), daftarKepala: $("daftarKepala"),
 };
 
 /** @type {Map<string, {id:string,title:string,status:string,note:string,blob:Blob|null,filename:string,checked:boolean,controller:AbortController|null}>} */
@@ -139,6 +139,7 @@ function buildRow(item) {
   tr.dataset.id = item.id;
 
   const tdCheck = document.createElement("td");
+  tdCheck.dataset.label = "";
   const cb = document.createElement("input");
   cb.type = "checkbox"; cb.checked = item.checked;
   cb.setAttribute("aria-label", `Pilih ${item.title || item.id}`);
@@ -146,7 +147,7 @@ function buildRow(item) {
   tdCheck.appendChild(cb);
 
   const tdTitle = document.createElement("td");
-  tdTitle.className = "judul";
+  tdTitle.className = "judul"; tdTitle.dataset.label = "Judul";
   const inp = document.createElement("input");
   inp.type = "text"; inp.value = item.title; inp.placeholder = item.id;
   inp.setAttribute("aria-label", "Judul lagu");
@@ -155,14 +156,18 @@ function buildRow(item) {
 
   const tdId = document.createElement("td");
   tdId.className = "id"; tdId.textContent = item.id.slice(0, 8) + "…";
+  tdId.dataset.label = "ID lagu";
 
   const tdStatus = document.createElement("td");
   tdStatus.className = "status"; tdStatus.innerHTML = statusHtml(item);
+  tdStatus.dataset.label = "Status";
 
   const tdSize = document.createElement("td");
+  tdSize.dataset.label = "Ukuran";
   tdSize.textContent = item.blob ? fmtSize(item.blob.size) : "—";
 
   const tdAct = document.createElement("td");
+  tdAct.dataset.label = "";
   const wrap = document.createElement("div"); wrap.className = "aksi";
   if (item.blob) {
     const b = document.createElement("button");
@@ -191,6 +196,7 @@ function updateSummary() {
   els.ulangi.disabled = !fail || running;
   const anyBlob = all.some((i) => i.blob);
   els.zip.disabled = !anyBlob || running;
+  if (els.daftarKepala) els.daftarKepala.hidden = all.length === 0;
 }
 
 function downloadBlob(blob, filename) {
@@ -546,6 +552,7 @@ async function downloadZip() {
   }
   els.zip.disabled = true;
   els.zip.textContent = "Membuat ZIP…";
+  const zipLabel = "Download Semua (ZIP)";
   const zip = new JSZip();
   const used = new Map();
   for (const item of ready) {
@@ -559,7 +566,7 @@ async function downloadZip() {
     (meta) => { els.zip.textContent = `ZIP ${Math.round(meta.percent)}%`; }
   );
   downloadBlob(blob, `suno-batch-${new Date().toISOString().slice(0, 10)}.zip`);
-  els.zip.textContent = "Download ZIP";
+  els.zip.textContent = zipLabel;
   updateSummary();
 }
 

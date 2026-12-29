@@ -67,7 +67,7 @@
     <div class="row toolbar">
       <label for="formatPilih">Format</label>
       <select id="formatPilih">
-        <option value="m4a" selected>M4A — asli Suno, tanpa konversi</option>
+        <option value="m4a" selected>M4A — asli Suno (didekripsi otomatis)</option>
         <option value="mp3">MP3 — konversi lokal 320kbps</option>
         <option value="wav">WAV — konversi lokal (ukuran besar, kualitas = sumber)</option>
       </select>
@@ -104,7 +104,8 @@
   </section>
 
   <footer>
-    <p>Untuk pemakaian pribadi lagu hasil generate akunmu sendiri. WAV asli hanya disediakan Suno untuk langganan berbayar — di sini WAV/MP3 dibuat dari file M4A sumber dengan konversi lokal, jadi kualitasnya sama dengan aslinya dan tidak ada file yang diunggah ke server mana pun.</p>
+    <p>Untuk pemakaian pribadi lagu hasil generate akunmu sendiri. Audio Suno distreaming dalam keadaan terenkripsi — tool ini mengambil kuncinya dari endpoint lisensi resmi Suno lalu mendekripsinya lokal di browsermu, sama seperti player web Suno. WAV asli hanya disediakan Suno untuk langganan berbayar — di sini WAV/MP3 dibuat dari audio hasil dekripsi dengan konversi lokal, jadi kualitasnya sama dengan aslinya dan tidak ada file yang diunggah ke server mana pun.</p>
+    <p><strong>Catatan hosting:</strong> pengambilan kunci dekripsi tidak bisa dilakukan langsung dari halaman statis (GitHub Pages memblokirnya lewat CORS). Di GitHub Pages unduhan akan berhenti dengan pesan itu — jalankan <code>python server.py</code> secara lokal, atau deploy repo ini ke Vercel (gratis, fungsi di folder <code>api/</code> menangani kunci + judul + library). Nama file otomatis memakai judul lagu; kalau ada lagu berjudul sama dalam satu batch, belakangnya diberi “(Version 1)”, “(Version 2)”, dst sesuai urutan.</p>
   </footer>
 </main>
 </body>

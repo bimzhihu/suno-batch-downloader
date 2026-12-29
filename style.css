@@ -67,18 +67,18 @@ body {
 }
 .icon-btn:hover, .lang-btn:hover { border-color: var(--accent-hover); color: #ffffff; }
 
-main { padding-top: 52px; padding-bottom: 20px; }
+main { padding-top: 68px; padding-bottom: 20px; }
 section { margin-bottom: 38px; }
-h1 { font-size: clamp(1.9rem, 6vw, 2.9rem); margin: 0 0 10px; letter-spacing: -.01em; }
+h1 { font-size: clamp(1.9rem, 6vw, 2.9rem); margin: 4px 0 14px; letter-spacing: -.015em; }
 h2 { font-size: clamp(1.15rem, 3vw, 1.4rem); margin: 0 0 14px; }
-.lead { color: var(--ink-soft); margin: 0 auto 24px; max-width: 62ch; font-size: 1.05rem; }
+.lead { color: var(--ink-soft); margin: 0 auto 28px; max-width: 62ch; font-size: 1.05rem; }
 
 .hero { text-align: center; }
 .hero .lead { margin-bottom: 22px; }
 .badge {
-  display: inline-block; margin: 0 0 14px; padding: 6px 14px;
+  display: inline-block; margin: 0 0 20px; padding: 7px 16px;
   border: 1px solid var(--accent); border-radius: 999px;
-  color: var(--accent-hover); font-size: .82rem; font-weight: 700; letter-spacing: .02em;
+  color: var(--accent-hover); font-size: .82rem; font-weight: 700; letter-spacing: .03em;
 }
 [data-theme="light"] .badge { color: var(--accent); }
 .trust-points {
@@ -90,8 +90,12 @@ h2 { font-size: clamp(1.15rem, 3vw, 1.4rem); margin: 0 0 14px; }
 
 .input-card {
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
-  padding: 18px; text-align: left;
+  padding: 22px; text-align: left;
 }
+[data-theme="light"] .input-card { box-shadow: 0 12px 32px rgba(87, 17, 27, .08); }
+.input-card select { flex: 1 1 300px; }
+.input-card .row-main { margin-bottom: 10px; }
+.input-card .row-main button { width: 100%; }
 .input-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .input-card-head label { margin-bottom: 8px; }
 .counter { color: var(--ink-soft); font-size: .88rem; font-variant-numeric: tabular-nums; }

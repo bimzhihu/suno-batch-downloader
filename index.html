@@ -3,82 +3,128 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Suno Batch Downloader — gratis, untuk pemakaian pribadi</title>
-<meta name="description" content="Download massal lagu hasil generate Suno dalam format MP3, WAV, dan M4A. 100% gratis, tanpa API key, dekripsi dan konversi berjalan lokal di browser.">
+<title>Suno Downloader — Download Lagu Suno MP3, WAV, M4A Gratis Online</title>
+<meta name="description" content="Download lagu hasil generate Suno secara gratis dan massal dalam format MP3, WAV, dan M4A. Tanpa instal, tanpa API key — dekripsi dan konversi berjalan lokal di browser.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://suno-batch-downloader.vercel.app/">
+<link rel="alternate" hreflang="id" href="https://suno-batch-downloader.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://suno-batch-downloader.vercel.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://suno-batch-downloader.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Suno Batch Downloader">
+<meta property="og:title" content="Suno Downloader — Download Lagu Suno MP3, WAV, M4A Gratis">
+<meta property="og:description" content="Tempel link lagu Suno, unduh massal sebagai MP3/WAV/M4A. 100% gratis, tanpa instal, langsung di browser.">
+<meta property="og:url" content="https://suno-batch-downloader.vercel.app/">
+<meta property="og:image" content="https://suno-batch-downloader.vercel.app/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e11d2e'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='bold' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<script>
+  // Tema mengikuti perangkat pada kunjungan pertama, lalu pilihan pengguna.
+  try {
+    document.documentElement.dataset.theme =
+      localStorage.getItem("sb-theme") ||
+      (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    // Bahasa mengikuti perangkat: tanpa preferensi tersimpan, arahkan ke versi Inggris.
+    if (!localStorage.getItem("sb-lang") && (navigator.language || "").toLowerCase().startsWith("en")) {
+      location.replace("en/");
+    }
+  } catch (e) { /* abaikan */ }
+</script>
 <link rel="stylesheet" href="style.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script defer src="app.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Suno Batch Downloader",
+      "url": "https://suno-batch-downloader.vercel.app/",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "inLanguage": "id",
+      "description": "Download lagu hasil generate Suno secara gratis dan massal dalam format MP3, WAV, dan M4A. Tanpa instal, tanpa API key."
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Apakah Suno downloader ini gratis?", "acceptedAnswer": { "@type": "Answer", "text": "Ya. Semua fitur downloader di situs ini gratis tanpa batas jumlah lagu, tanpa perlu mendaftar." } },
+        { "@type": "Question", "name": "Apakah perlu akun Suno untuk mendownload?", "acceptedAnswer": { "@type": "Answer", "text": "Tidak. Kamu hanya membutuhkan link publik lagu Suno yang ingin diunduh." } },
+        { "@type": "Question", "name": "Bisakah dipakai di HP?", "acceptedAnswer": { "@type": "Answer", "text": "Bisa. Tool ini berjalan langsung di browser ponsel, tablet, dan komputer tanpa instalasi apa pun." } },
+        { "@type": "Question", "name": "Kenapa link lagu saya gagal diunduh?", "acceptedAnswer": { "@type": "Answer", "text": "Biasanya karena lagu masih berstatus privat, sedang diproses Suno, atau link sudah tidak berlaku. Coba lagi beberapa saat kemudian atau periksa kembali link-nya." } },
+        { "@type": "Question", "name": "Apakah aman dipakai?", "acceptedAnswer": { "@type": "Answer", "text": "Proses unduh, dekripsi, dan konversi berjalan lokal di browsermu. Daftar lagu hanya tersimpan di localStorage perangkatmu dan tidak ada file yang diunggah ke server mana pun." } }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-inner">
     <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Suno Batch Downloader</p>
-    <p class="topbar-note">Gratis · tanpa API key · dekripsi &amp; konversi lokal di browser</p>
+    <nav class="topnav" aria-label="Navigasi utama">
+      <a href="#cara-pakai">Cara Pakai</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="top-actions">
+      <a class="social-btn" href="https://web.facebook.com/bimzalfyzayn/" target="_blank" rel="noopener" aria-label="Facebook">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.6v3H11v7h2.5z"/></svg>
+      </a>
+      <a class="social-btn" href="https://www.threads.com/@bimzalfizayn" target="_blank" rel="noopener" aria-label="Threads">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 2.5c3.2 0 5.6 1.2 7.3 3.4l-1.9 1.5c-1.3-1.7-3-2.6-5.4-2.6-3.3 0-5.8 2.2-5.8 5.7 0 3.4 2.4 5.6 5.7 5.6 2 0 3.6-.9 4.1-2.2-.1-1-1-1.7-2.6-1.8l-2-.1.2-2.2 3.4.2c2.4.2 4.1 1.5 4.3 3.6.2 3-2.6 5.2-6.3 5.2-4.8 0-8.2-3.4-8.2-8.3 0-4.9 3.5-8 7.2-8z"/></svg>
+      </a>
+      <button id="btnTema" class="icon-btn" type="button" aria-label="Ganti tema terang/gelap">◐</button>
+      <a id="tautanBahasa" class="lang-btn" href="en/" aria-label="Switch to English">EN</a>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
-  <section aria-labelledby="masukkejudul">
-    <h1 id="masukkejudul">Download banyak lagu Suno sekaligus</h1>
-    <p class="lead">Tempel link lagu Suno milikmu, pilih format, unduh semuanya dalam satu ZIP. Semua proses berjalan di browsermu — tidak ada file yang diunggah ke server mana pun.</p>
+  <section class="hero" aria-labelledby="judulUtama">
+    <p class="badge">100% Gratis · Tanpa Instalasi · Tanpa API Key</p>
+    <h1 id="judulUtama">Suno Downloader</h1>
+    <p class="lead">Download lagu hasil generate Suno sebagai <strong>MP3, WAV, atau M4A</strong> — tempel banyak link sekaligus, unduh semuanya dalam satu ZIP. Dekripsi dan konversi berjalan lokal di browsermu.</p>
 
-    <ol class="steps">
-      <li><strong>1.</strong> Tempel link lagu Suno (boleh banyak sekaligus)</li>
-      <li><strong>2.</strong> Judul lagu terisi otomatis</li>
-      <li><strong>3.</strong> Pilih format, klik <em>Mulai download</em></li>
-      <li><strong>4.</strong> Ambil hasilnya lewat tombol <em>Download Semua (ZIP)</em> di daftar lagu</li>
-    </ol>
-
-    <label for="inputLinks">Link / ID lagu</label>
-    <textarea id="inputLinks" rows="5" spellcheck="false"
-      placeholder="https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b"></textarea>
-
-    <div class="row">
-      <button id="btnTambah" class="primary" type="button">Tambah ke daftar</button>
-      <label class="file-btn" for="fileImport">Impor file .txt / .csv</label>
-      <input id="fileImport" type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
-      <button id="btnJudul" type="button">Ambil judul otomatis</button>
+    <div class="input-card">
+      <div class="input-card-head">
+        <label for="inputLinks">Link lagu Suno</label>
+        <span id="hitungLink" class="counter">0 / 100 link</span>
+      </div>
+      <textarea id="inputLinks" rows="5" spellcheck="false"
+        placeholder="https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b"></textarea>
+      <div class="row">
+        <button id="btnTambah" class="primary" type="button">Tambah ke daftar</button>
+        <button id="btnMulai" class="primary big" type="button">Mulai Download</button>
+        <button id="btnBersih" type="button">Bersihkan</button>
+      </div>
+      <div class="row row-gap">
+        <label class="file-btn" for="fileImport">Impor file .txt / .csv</label>
+        <input id="fileImport" type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+        <button id="btnJudul" type="button">Ambil judul otomatis</button>
+      </div>
+      <p id="parseInfo" class="hint" role="status"></p>
     </div>
-    <p id="parseInfo" class="hint" role="status"></p>
-  </section>
 
-  <section aria-labelledby="akunjudul">
-    <h2 id="akunjudul">Atau ambil langsung dari library akunmu</h2>
-    <details>
-      <summary>Cara mengambil token akun (sekali saja, ±1 menit)</summary>
-      <ol class="guide">
-        <li>Buka <strong>suno.com</strong> lalu login seperti biasa.</li>
-        <li>Tekan <strong>F12</strong> → tab <strong>Application</strong> → <strong>Cookies</strong> → <code>https://suno.com</code>.</li>
-        <li>Salin nilai cookie bernama <strong><code>__session</code></strong>, lalu tempel di kotak bawah.</li>
-      </ol>
-      <p class="hint">Token hanya dipakai untuk satu permintaan library ini, diteruskan ke API Suno, dan <strong>tidak disimpan</strong> (tidak ke localStorage, tidak ke log server). Kamu bisa langsung menghapusnya dari kotak setelah selesai. Mode ini butuh server pendamping: jalankan <code>server.py</code> secara lokal, atau situs ini di Vercel.</p>
-    </details>
-    <label for="tokenAkun">Token <code>__session</code></label>
-    <div class="row">
-      <input id="tokenAkun" type="password" autocomplete="off" spellcheck="false" placeholder="eyJhbGciOi…">
-      <label for="halamanAkun">Halaman</label>
-      <select id="halamanAkun">
-        <option value="1">1 halaman</option>
-        <option value="3" selected>3 halaman</option>
-        <option value="5">5 halaman</option>
-        <option value="10">10 halaman</option>
-      </select>
-      <button id="btnLibrary" type="button">Ambil library saya</button>
-    </div>
-    <p id="libraryInfo" class="hint" role="status"></p>
+    <ul class="trust-points">
+      <li>Download massal dalam satu ZIP</li>
+      <li>MP3 320kbps · WAV · M4A asli</li>
+      <li>Berjalan di HP, tablet &amp; desktop</li>
+    </ul>
   </section>
 
   <section aria-labelledby="batchjudul">
-    <h2 id="batchjudul">Unduh lagu-lagunya</h2>
     <div class="row toolbar">
+      <h2 id="batchjudul" class="toolbar-title">Unduh lagu-lagunya</h2>
       <label for="formatPilih">Format</label>
       <select id="formatPilih">
         <option value="m4a" selected>M4A — asli Suno (didekripsi otomatis)</option>
         <option value="mp3">MP3 — konversi lokal 320kbps</option>
         <option value="wav">WAV — konversi lokal (ukuran besar, kualitas = sumber)</option>
       </select>
-      <button id="btnMulai" class="primary" type="button">Mulai download</button>
       <button id="btnJeda" type="button" disabled>Jeda</button>
       <button id="btnUlangi" type="button" disabled>Ulangi yang gagal</button>
     </div>
@@ -112,12 +158,132 @@
       </table>
       <p id="tabelKosong" class="empty">Daftar masih kosong. Setelah kamu menambahkan link, lagu-lagu akan muncul di sini dengan status unduhan masing-masing.</p>
     </div>
+
+    <div class="ad-slot ad-native" aria-hidden="true">
+      <script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/b77dc268fc955cb9246992015892532b"></script>
+      <div id="container-b77dc268fc955cb9246992015892532b"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="akunjudul">
+    <h2 id="akunjudul">Atau ambil langsung dari library akunmu</h2>
+    <details>
+      <summary>Cara mengambil token akun (sekali saja, ±1 menit)</summary>
+      <ol class="guide">
+        <li>Buka <strong>suno.com</strong> lalu login seperti biasa.</li>
+        <li>Tekan <strong>F12</strong> → tab <strong>Application</strong> → <strong>Cookies</strong> → <code>https://suno.com</code>.</li>
+        <li>Salin nilai cookie bernama <strong><code>__session</code></strong>, lalu tempel di kotak bawah.</li>
+      </ol>
+      <p class="hint">Token hanya dipakai untuk satu permintaan library ini, diteruskan ke API Suno, dan <strong>tidak disimpan</strong> (tidak ke localStorage, tidak ke log server). Kamu bisa langsung menghapusnya dari kotak setelah selesai. Mode ini butuh server pendamping: jalankan <code>server.py</code> secara lokal, atau situs ini di Vercel.</p>
+    </details>
+    <label for="tokenAkun">Token <code>__session</code></label>
+    <div class="row">
+      <input id="tokenAkun" type="password" autocomplete="off" spellcheck="false" placeholder="eyJhbGciOi…">
+      <label for="halamanAkun">Halaman</label>
+      <select id="halamanAkun">
+        <option value="1">1 halaman</option>
+        <option value="3" selected>3 halaman</option>
+        <option value="5">5 halaman</option>
+        <option value="10">10 halaman</option>
+      </select>
+      <button id="btnLibrary" type="button">Ambil library saya</button>
+    </div>
+    <p id="libraryInfo" class="hint" role="status"></p>
+  </section>
+
+  <section id="cara-pakai" aria-labelledby="carajudul">
+    <h2 id="carajudul">Cara Download Lagu Suno</h2>
+    <ol class="steps">
+      <li><strong>Step 1 — Salin link lagu.</strong> Buka lagunya di Suno lalu salin tautan dari bilah alamat browser.</li>
+      <li><strong>Step 2 — Tempel linknya.</strong> Tempel satu link per baris (boleh banyak sekaligus), judul akan terisi otomatis.</li>
+      <li><strong>Step 3 — Pilih format &amp; unduh.</strong> Pilih M4A/MP3/WAV, klik Mulai Download, lalu ambil semuanya lewat Download Semua (ZIP).</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="kenapajudul">
+    <h2 id="kenapajudul">Kenapa Pakai Tool Ini</h2>
+    <ul class="why-grid">
+      <li><strong>Proses cepat.</strong> Dekripsi dan konversi untuk banyak lagu sekaligus, langsung di perangkatmu.</li>
+      <li><strong>Mudah dipakai.</strong> Tempel puluhan link dalam satu kali jalan, nama file mengikuti judul lagu.</li>
+      <li><strong>Tanpa instalasi.</strong> Tidak ada aplikasi yang dipasang dan tidak ada file yang diunggah ke server.</li>
+      <li><strong>Ramah ponsel.</strong> Berjalan di desktop, tablet, dan smartphone dengan tampilan yang menyesuaikan layar.</li>
+    </ul>
+  </section>
+
+  <section id="faq" aria-labelledby="faqjudul">
+    <h2 id="faqjudul">Pertanyaan yang Sering Diajukan</h2>
+    <div class="faq-list">
+      <details>
+        <summary>Apakah Suno downloader ini gratis?</summary>
+        <p>Ya. Semua fitur downloader di situs ini gratis tanpa batas jumlah lagu, tanpa perlu mendaftar.</p>
+      </details>
+      <details>
+        <summary>Apakah perlu akun Suno untuk mendownload?</summary>
+        <p>Tidak. Kamu hanya membutuhkan link publik lagu Suno yang ingin diunduh.</p>
+      </details>
+      <details>
+        <summary>Bisakah dipakai di HP?</summary>
+        <p>Bisa. Tool ini berjalan langsung di browser ponsel, tablet, dan komputer tanpa instalasi apa pun.</p>
+      </details>
+      <details>
+        <summary>Kenapa link lagu saya gagal diunduh?</summary>
+        <p>Biasanya karena lagu masih berstatus privat, sedang diproses Suno, atau link sudah tidak berlaku. Coba lagi beberapa saat kemudian atau periksa kembali link-nya.</p>
+      </details>
+      <details>
+        <summary>Apakah aman dipakai?</summary>
+        <p>Proses unduh, dekripsi, dan konversi berjalan lokal di browsermu. Daftar lagu hanya tersimpan di localStorage perangkatmu dan tidak ada file yang diunggah ke server mana pun.</p>
+      </details>
+    </div>
   </section>
 
   <footer>
-    <p>Untuk pemakaian pribadi lagu hasil generate akunmu sendiri. Audio Suno distreaming dalam keadaan terenkripsi — tool ini mengambil kuncinya dari endpoint lisensi resmi Suno lalu mendekripsinya lokal di browsermu, sama seperti player web Suno. WAV asli hanya disediakan Suno untuk langganan berbayar — di sini WAV/MP3 dibuat dari audio hasil dekripsi dengan konversi lokal, jadi kualitasnya sama dengan aslinya.</p>
-    <p><strong>Catatan hosting:</strong> pengambilan kunci dekripsi tidak bisa dilakukan langsung dari halaman statis (GitHub Pages memblokirnya lewat CORS). Di GitHub Pages unduhan akan berhenti dengan pesan itu — jalankan <code>python server.py</code> secara lokal, atau pakai alamat Vercel situs ini. Nama file otomatis memakai judul lagu; kalau ada lagu berjudul sama dalam satu batch, belakangnya diberi “(Version 1)”, “(Version 2)”, dst sesuai urutan.</p>
+    <div class="footer-grid">
+      <div>
+        <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Suno Batch Downloader</p>
+        <p class="footer-note">Tool gratis untuk mengunduh lagu hasil generate Suno milikmu sendiri (MP3, WAV, M4A) langsung dari browser.</p>
+        <div class="social-row">
+          <a class="social-btn" href="https://web.facebook.com/bimzalfyzayn/" target="_blank" rel="noopener" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.6v3H11v7h2.5z"/></svg>
+          </a>
+          <a class="social-btn" href="https://www.threads.com/@bimzalfizayn" target="_blank" rel="noopener" aria-label="Threads">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 2.5c3.2 0 5.6 1.2 7.3 3.4l-1.9 1.5c-1.3-1.7-3-2.6-5.4-2.6-3.3 0-5.8 2.2-5.8 5.7 0 3.4 2.4 5.6 5.7 5.6 2 0 3.6-.9 4.1-2.2-.1-1-1-1.7-2.6-1.8l-2-.1.2-2.2 3.4.2c2.4.2 4.1 1.5 4.3 3.6.2 3-2.6 5.2-6.3 5.2-4.8 0-8.2-3.4-8.2-8.3 0-4.9 3.5-8 7.2-8z"/></svg>
+          </a>
+          <a href="https://saweria.co/widgets/qr?streamKey=4897d5a5354eaaac2fc38d21701cc881" target="_blank" rel="noopener">Dukung via Saweria</a>
+        </div>
+      </div>
+      <nav aria-label="Navigasi footer">
+        <a href="#cara-pakai">Cara Pakai</a>
+        <a href="#faq">FAQ</a>
+        <a href="en/">English version</a>
+      </nav>
+    </div>
+    <p class="footer-legal">© 2026 Suno Batch Downloader. Tidak terafiliasi dengan Suno AI. Gunakan hanya untuk lagu yang memang menjadi milikmu atau yang kamu miliki izinnya. Audio Suno distreaming dalam keadaan terenkripsi; tool ini mengambil kuncinya dari endpoint lisensi resmi Suno lalu mendekripsinya lokal di browsermu.</p>
   </footer>
+
+  <section class="donate-block" aria-labelledby="donasiJudul">
+    <img class="donate-qr" loading="lazy" width="180" height="180"
+      src="https://saweria.co/widgets/qr?streamKey=4897d5a5354eaaac2fc38d21701cc881"
+      alt="Kode QR Saweria untuk berdonasi">
+    <div>
+      <h2 id="donasiJudul">Terbantu dengan tool ini?</h2>
+      <p>Tool ini gratis dan berjalan tanpa server berbayar. Kalau kamu merasa terbantu, sedekah seikhlasnya lewat QR Saweria di samping sangat membantu biaya server dan pengembangan berikutnya. Terima kasih!</p>
+    </div>
+  </section>
 </main>
+
+<div id="donatePopup" class="popup-backdrop" hidden>
+  <div class="popup-card" role="dialog" aria-modal="true" aria-labelledby="popupJudul">
+    <button id="donateClose" class="popup-close" type="button" aria-label="Tutup">×</button>
+    <h2 id="popupJudul">Suka dengan tool gratis ini?</h2>
+    <p>Kalau tool ini membantumu, dukungan kecil lewat Saweria sangat berarti untuk biaya server dan waktu pengembangannya.</p>
+    <img class="popup-qr" width="220" height="220"
+      src="https://saweria.co/widgets/qr?streamKey=4897d5a5354eaaac2fc38d21701cc881"
+      alt="Kode QR Saweria untuk berdonasi">
+    <label class="popup-never"><input id="donateNever" type="checkbox"> Jangan tampilkan lagi di perangkat ini</label>
+    <button id="donateLater" class="popup-later" type="button">Nanti saja</button>
+  </div>
+</div>
+
+<script data-cfasync="false" src="https://bellnewyork.org/14/606e0bb9b51555cf383bcda1e39aacca"></script>
 </body>
 </html>

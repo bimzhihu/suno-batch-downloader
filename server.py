@@ -78,6 +78,35 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        qs = urllib.parse.parse_qs(parsed.query)
+        if parsed.path != "/api/rights":
+            return self.send_json({"error": "tidak ditemukan"}, 404)
+        cid = (qs.get("id") or [""])[0]
+        if not UUID_RE.match(cid):
+            return self.send_json({"error": "id tidak valid"}, 400)
+        try:
+            body = json.dumps(
+                {"content_params": {"content_id": cid, "content_type": "clip"}}
+            ).encode()
+            req = urllib.request.Request(
+                "https://studio-api.prod.suno.com/api/mango/rights",
+                data=body,
+                headers={"User-Agent": UA, "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = resp.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except Exception as e:
+            code = getattr(e, "code", 502)
+            self.send_json({"error": f"gagal mengambil kunci dari Suno (HTTP {code})"}, 502)
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path, qs = parsed.path, urllib.parse.parse_qs(parsed.query)

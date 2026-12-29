@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Suno Batch Downloader — gratis, untuk pemakaian pribadi</title>
-<meta name="description" content="Download massal lagu hasil generate Suno dalam format MP3, WAV, dan M4A. 100% gratis, tanpa API key, konversi berjalan lokal di browser.">
+<meta name="description" content="Download massal lagu hasil generate Suno dalam format MP3, WAV, dan M4A. 100% gratis, tanpa API key, dekripsi dan konversi berjalan lokal di browser.">
 <link rel="stylesheet" href="style.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
@@ -13,18 +13,25 @@
 <body>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <p class="brand">Suno Batch Downloader</p>
-    <p class="topbar-note">Gratis · tanpa API key · konversi lokal di browser</p>
+    <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Suno Batch Downloader</p>
+    <p class="topbar-note">Gratis · tanpa API key · dekripsi &amp; konversi lokal di browser</p>
   </div>
 </header>
 
 <main class="wrap">
   <section aria-labelledby="masukkejudul">
-    <h1 id="masukkejudul">Tempel link lagu Suno, unduh sekaligus</h1>
-    <p class="lead">Satu link per baris — atau tempel banyak sekaligus. Format <strong>link lagu Suno, UUID polos, dan campuran keduanya</strong> bisa dikenali otomatis.</p>
+    <h1 id="masukkejudul">Download banyak lagu Suno sekaligus</h1>
+    <p class="lead">Tempel link lagu Suno milikmu, pilih format, unduh semuanya dalam satu ZIP. Semua proses berjalan di browsermu — tidak ada file yang diunggah ke server mana pun.</p>
+
+    <ol class="steps">
+      <li><strong>1.</strong> Tempel link lagu Suno (boleh banyak sekaligus)</li>
+      <li><strong>2.</strong> Judul lagu terisi otomatis</li>
+      <li><strong>3.</strong> Pilih format, klik <em>Mulai download</em></li>
+      <li><strong>4.</strong> Ambil hasilnya lewat tombol <em>Download Semua (ZIP)</em> di daftar lagu</li>
+    </ol>
 
     <label for="inputLinks">Link / ID lagu</label>
-    <textarea id="inputLinks" rows="6" spellcheck="false"
+    <textarea id="inputLinks" rows="5" spellcheck="false"
       placeholder="https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b"></textarea>
 
     <div class="row">
@@ -37,15 +44,15 @@
   </section>
 
   <section aria-labelledby="akunjudul">
-    <h2 id="akunjudul">Atau ambil dari library akunmu</h2>
+    <h2 id="akunjudul">Atau ambil langsung dari library akunmu</h2>
     <details>
       <summary>Cara mengambil token akun (sekali saja, ±1 menit)</summary>
-      <ol class="steps">
+      <ol class="guide">
         <li>Buka <strong>suno.com</strong> lalu login seperti biasa.</li>
         <li>Tekan <strong>F12</strong> → tab <strong>Application</strong> → <strong>Cookies</strong> → <code>https://suno.com</code>.</li>
         <li>Salin nilai cookie bernama <strong><code>__session</code></strong>, lalu tempel di kotak bawah.</li>
       </ol>
-      <p class="hint">Token hanya dipakai untuk satu permintaan library ini, diteruskan ke API Suno, dan <strong>tidak disimpan</strong> (tidak ke localStorage, tidak ke log server). Kamu bisa langsung menghapusnya dari kotak setelah selesai. Mode ini butuh server pendamping: jalankan <code>server.py</code> secara lokal, atau deploy ke Vercel. Tanpa itu, pakai mode tempel link di atas — hasilnya sama.</p>
+      <p class="hint">Token hanya dipakai untuk satu permintaan library ini, diteruskan ke API Suno, dan <strong>tidak disimpan</strong> (tidak ke localStorage, tidak ke log server). Kamu bisa langsung menghapusnya dari kotak setelah selesai. Mode ini butuh server pendamping: jalankan <code>server.py</code> secara lokal, atau situs ini di Vercel.</p>
     </details>
     <label for="tokenAkun">Token <code>__session</code></label>
     <div class="row">
@@ -63,7 +70,7 @@
   </section>
 
   <section aria-labelledby="batchjudul">
-    <h2 id="batchjudul">Batch download</h2>
+    <h2 id="batchjudul">Unduh lagu-lagunya</h2>
     <div class="row toolbar">
       <label for="formatPilih">Format</label>
       <select id="formatPilih">
@@ -74,10 +81,14 @@
       <button id="btnMulai" class="primary" type="button">Mulai download</button>
       <button id="btnJeda" type="button" disabled>Jeda</button>
       <button id="btnUlangi" type="button" disabled>Ulangi yang gagal</button>
-      <button id="btnZip" type="button" disabled>Download ZIP</button>
     </div>
     <p id="formatInfo" class="hint"></p>
-    <p id="ringkasan" class="hint" role="status">Belum ada lagu. Tempel link di atas untuk mulai.</p>
+    <p id="ringkasan" class="hint" role="status">Belum ada lagu. Tempel link di bagian atas untuk mulai.</p>
+
+    <div id="daftarKepala" class="list-head" hidden>
+      <p class="list-title">Daftar lagu</p>
+      <button id="btnZip" class="primary" type="button">Download Semua (ZIP)</button>
+    </div>
 
     <div class="row toolbar-sub">
       <button id="btnPilihSemua" type="button">Pilih semua</button>
@@ -104,8 +115,8 @@
   </section>
 
   <footer>
-    <p>Untuk pemakaian pribadi lagu hasil generate akunmu sendiri. Audio Suno distreaming dalam keadaan terenkripsi — tool ini mengambil kuncinya dari endpoint lisensi resmi Suno lalu mendekripsinya lokal di browsermu, sama seperti player web Suno. WAV asli hanya disediakan Suno untuk langganan berbayar — di sini WAV/MP3 dibuat dari audio hasil dekripsi dengan konversi lokal, jadi kualitasnya sama dengan aslinya dan tidak ada file yang diunggah ke server mana pun.</p>
-    <p><strong>Catatan hosting:</strong> pengambilan kunci dekripsi tidak bisa dilakukan langsung dari halaman statis (GitHub Pages memblokirnya lewat CORS). Di GitHub Pages unduhan akan berhenti dengan pesan itu — jalankan <code>python server.py</code> secara lokal, atau deploy repo ini ke Vercel (gratis, fungsi di folder <code>api/</code> menangani kunci + judul + library). Nama file otomatis memakai judul lagu; kalau ada lagu berjudul sama dalam satu batch, belakangnya diberi “(Version 1)”, “(Version 2)”, dst sesuai urutan.</p>
+    <p>Untuk pemakaian pribadi lagu hasil generate akunmu sendiri. Audio Suno distreaming dalam keadaan terenkripsi — tool ini mengambil kuncinya dari endpoint lisensi resmi Suno lalu mendekripsinya lokal di browsermu, sama seperti player web Suno. WAV asli hanya disediakan Suno untuk langganan berbayar — di sini WAV/MP3 dibuat dari audio hasil dekripsi dengan konversi lokal, jadi kualitasnya sama dengan aslinya.</p>
+    <p><strong>Catatan hosting:</strong> pengambilan kunci dekripsi tidak bisa dilakukan langsung dari halaman statis (GitHub Pages memblokirnya lewat CORS). Di GitHub Pages unduhan akan berhenti dengan pesan itu — jalankan <code>python server.py</code> secara lokal, atau pakai alamat Vercel situs ini. Nama file otomatis memakai judul lagu; kalau ada lagu berjudul sama dalam satu batch, belakangnya diberi “(Version 1)”, “(Version 2)”, dst sesuai urutan.</p>
   </footer>
 </main>
 </body>

@@ -23,9 +23,12 @@ Buka <http://localhost:8000>. Mode "Ambil judul otomatis" dan "Ambil library say
 
 ## Cara kerja
 
-- Audio sumber sekarang adalah **M4A di CloudFront** dengan pola URL tetap dari ID lagu:
-  `https://d2lwuy8qc234o3.cloudfront.net/1/clip/{id}.m4a` — bisa diunduh langsung tanpa login/API key.
-- **MP3/WAV** dibuat dari M4A tersebut dan dikonversi **lokal di browser** (WebAudio + lamejs). Tidak ada file yang diunggah ke mana pun.
+- Audio sumber sekarang adalah **MP4 (Opus) terenkripsi AES-CTR di CloudFront** dengan pola URL tetap dari ID lagu:
+  `https://d2lwuy8qc234o3.cloudfront.net/1/clip/{id}.m4a`. File ini sengaja tidak bisa diputar langsung — Suno mengenkripsinya untuk streaming.
+- Tool mengambil kunci per-lagu dari **endpoint lisensi resmi Suno** (`POST /api/mango/rights`, persis yang dipakai player web Suno; kunci dibungkus AES-GCM dengan SHA-256(guest token), AAD = ID lagu), lalu **mendekripsinya lokal di browser** pakai WebCrypto. Hasilnya MP4 Opus 48kHz yang valid.
+- **MP3/WAV** dibuat dari audio hasil dekripsi dan dikonversi **lokal di browser** (WebAudio + lamejs). Tidak ada file yang diunggah ke mana pun.
+- Nama file otomatis memakai **judul lagu** (diambil dari halaman publik/endpoint clip Suno). Judul kembar dalam satu batch diberi akhiran “(Version 1)”, “(Version 2)”, dst sesuai urutan antrean.
+- Pengambilan kunci tidak bisa dari halaman statis murni (CORS): di GitHub Pages unduhan akan berhenti dengan pesan yang menjelaskan. Pakai `server.py` lokal atau deploy ke Vercel agar endpoint `/api/rights` tersedia.
 - WAV asli hanya disediakan Suno untuk akun berbayar; WAV di sini kualitasnya sama dengan sumber M4A-nya, ukurannya ±10x lebih besar.
 - Mode library: token `__session` milikmu diteruskan ke API Suno hanya untuk permintaan itu, tidak disimpan/di-log. Jangan pernah membagikan token itu ke orang lain.
 

@@ -16,7 +16,7 @@ const LANG = (document.documentElement.lang || "id").toLowerCase().startsWith("e
 const STR = {
   id: {
     linksUnit: "link", added: "Ditambahkan {added} lagu{dup}.", dupExtra: ", {dup} sudah ada di daftar (dilewati)",
-    noIds: "Tidak ditemukan ID/link lagu yang valid. Contoh yang benar: https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b",
+    noIds: "Tidak ditemukan ID/link lagu yang valid. Contoh yang benar: https://suno.com/song/...",
     titlesAllDone: "Semua lagu sudah punya judul.",
     titlesWorking: "Mengambil judul untuk {n} lagu…",
     titlesResult: "Judul didapat: {ok} dari {total}. Yang tersisa bisa kamu ketik manual di kolom judul.",
@@ -47,7 +47,7 @@ const STR = {
   },
   en: {
     linksUnit: "links", added: "Added {added} songs{dup}.", dupExtra: ", {dup} already in the list (skipped)",
-    noIds: "No valid song ID/link found. Correct example: https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b",
+    noIds: "No valid song ID/link found. Correct example: https://suno.com/song/...",
     titlesAllDone: "Every song already has a title.",
     titlesWorking: "Fetching titles for {n} songs…",
     titlesResult: "Titles fetched: {ok} of {total}. The rest can be typed manually in the title column.",

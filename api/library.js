@@ -1,6 +1,10 @@
 // Vercel serverless: teruskan token __session milik pengguna ke API Suno untuk mengambil
 // daftar lagu akunnya. Token hanya dipakai untuk request ini — tidak disimpan, tidak di-log.
+import { guard } from "./_guard.js";
+
 export default async function handler(req, res) {
+  if (!guard(req, res, 10)) return;
+  res.setHeader("Cache-Control", "no-store");
   const auth = String(req.headers.authorization || "");
   const token = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
   if (!token) return res.status(401).json({ error: "token __session belum diisi" });

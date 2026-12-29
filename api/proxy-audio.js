@@ -2,7 +2,11 @@
 // Hanya host audio Suno yang diizinkan (bukan open proxy).
 const ALLOWED_SUFFIXES = [".cloudfront.net", ".suno.ai", "suno.com"];
 
+import { guard } from "./_guard.js";
+
 export default async function handler(req, res) {
+  if (!guard(req, res, 15)) return;
+  res.setHeader("Cache-Control", "private, max-age=300");
   const url = String(req.query.url || "");
   let host = "";
   try { host = new URL(url).hostname; } catch { /* url tidak valid */ }

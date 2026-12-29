@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suno Batch Downloader — gratis, untuk pemakaian pribadi</title>
+<meta name="description" content="Download massal lagu hasil generate Suno dalam format MP3, WAV, dan M4A. 100% gratis, tanpa API key, konversi berjalan lokal di browser.">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <p class="brand">Suno Batch Downloader</p>
+    <p class="topbar-note">Gratis · tanpa API key · konversi lokal di browser</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="masukkejudul">
+    <h1 id="masukkejudul">Tempel link lagu Suno, unduh sekaligus</h1>
+    <p class="lead">Satu link per baris — atau tempel banyak sekaligus. Format <strong>link lagu Suno, UUID polos, dan campuran keduanya</strong> bisa dikenali otomatis.</p>
+
+    <label for="inputLinks">Link / ID lagu</label>
+    <textarea id="inputLinks" rows="6" spellcheck="false"
+      placeholder="https://suno.com/song/f95d79a3-c5da-408d-8ad8-a1ff0733781b"></textarea>
+
+    <div class="row">
+      <button id="btnTambah" class="primary" type="button">Tambah ke daftar</button>
+      <label class="file-btn" for="fileImport">Impor file .txt / .csv</label>
+      <input id="fileImport" type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+      <button id="btnJudul" type="button">Ambil judul otomatis</button>
+    </div>
+    <p id="parseInfo" class="hint" role="status"></p>
+  </section>
+
+  <section aria-labelledby="akunjudul">
+    <h2 id="akunjudul">Atau ambil dari library akunmu</h2>
+    <details>
+      <summary>Cara mengambil token akun (sekali saja, ±1 menit)</summary>
+      <ol class="steps">
+        <li>Buka <strong>suno.com</strong> lalu login seperti biasa.</li>
+        <li>Tekan <strong>F12</strong> → tab <strong>Application</strong> → <strong>Cookies</strong> → <code>https://suno.com</code>.</li>
+        <li>Salin nilai cookie bernama <strong><code>__session</code></strong>, lalu tempel di kotak bawah.</li>
+      </ol>
+      <p class="hint">Token hanya dipakai untuk satu permintaan library ini, diteruskan ke API Suno, dan <strong>tidak disimpan</strong> (tidak ke localStorage, tidak ke log server). Kamu bisa langsung menghapusnya dari kotak setelah selesai. Mode ini butuh server pendamping: jalankan <code>server.py</code> secara lokal, atau deploy ke Vercel. Tanpa itu, pakai mode tempel link di atas — hasilnya sama.</p>
+    </details>
+    <label for="tokenAkun">Token <code>__session</code></label>
+    <div class="row">
+      <input id="tokenAkun" type="password" autocomplete="off" spellcheck="false" placeholder="eyJhbGciOi…">
+      <label for="halamanAkun">Halaman</label>
+      <select id="halamanAkun">
+        <option value="1">1 halaman</option>
+        <option value="3" selected>3 halaman</option>
+        <option value="5">5 halaman</option>
+        <option value="10">10 halaman</option>
+      </select>
+      <button id="btnLibrary" type="button">Ambil library saya</button>
+    </div>
+    <p id="libraryInfo" class="hint" role="status"></p>
+  </section>
+
+  <section aria-labelledby="batchjudul">
+    <h2 id="batchjudul">Batch download</h2>
+    <div class="row toolbar">
+      <label for="formatPilih">Format</label>
+      <select id="formatPilih">
+        <option value="m4a" selected>M4A — asli Suno, tanpa konversi</option>
+        <option value="mp3">MP3 — konversi lokal 320kbps</option>
+        <option value="wav">WAV — konversi lokal (ukuran besar, kualitas = sumber)</option>
+      </select>
+      <button id="btnMulai" class="primary" type="button">Mulai download</button>
+      <button id="btnJeda" type="button" disabled>Jeda</button>
+      <button id="btnUlangi" type="button" disabled>Ulangi yang gagal</button>
+      <button id="btnZip" type="button" disabled>Download ZIP</button>
+    </div>
+    <p id="formatInfo" class="hint"></p>
+    <p id="ringkasan" class="hint" role="status">Belum ada lagu. Tempel link di atas untuk mulai.</p>
+
+    <div class="row toolbar-sub">
+      <button id="btnPilihSemua" type="button">Pilih semua</button>
+      <button id="btnHapusPilih" type="button">Hapus yang dipilih</button>
+      <button id="btnHapusSelesai" type="button">Bersihkan yang selesai</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">Pilih</span></th>
+            <th scope="col">Judul (bisa diedit)</th>
+            <th scope="col">ID lagu</th>
+            <th scope="col">Status</th>
+            <th scope="col">Ukuran</th>
+            <th scope="col"><span class="sr-only">Aksi</span></th>
+          </tr>
+        </thead>
+        <tbody id="isiTabel"></tbody>
+      </table>
+      <p id="tabelKosong" class="empty">Daftar masih kosong. Setelah kamu menambahkan link, lagu-lagu akan muncul di sini dengan status unduhan masing-masing.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Untuk pemakaian pribadi lagu hasil generate akunmu sendiri. WAV asli hanya disediakan Suno untuk langganan berbayar — di sini WAV/MP3 dibuat dari file M4A sumber dengan konversi lokal, jadi kualitasnya sama dengan aslinya dan tidak ada file yang diunggah ke server mana pun.</p>
+  </footer>
+</main>
+</body>
+</html>

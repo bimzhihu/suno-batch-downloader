@@ -3,6 +3,9 @@
 Download massal lagu hasil generate Suno milikmu sendiri dalam format **M4A** (asli Suno), **MP3**, dan **WAV**.
 Gratis untuk pemakaian pribadi: tanpa API key, tanpa akun di tool ini.
 
+Tempel link dalam dua format: `https://suno.com/s/...` (link pendek) atau `https://suno.com/song/...`.
+Link pendek dibuka dulu oleh server pendamping (`/api/metadata`) untuk mendapatkan ID lagu.
+
 ## Cara pakai
 
 ### Opsi 1: lokal (paling lengkap, disarankan)
@@ -19,7 +22,7 @@ Buka <http://localhost:8000>. Mode "Ambil judul otomatis" dan "Ambil library say
 
 1. Push folder ini ke GitHub, lalu impor di [vercel.com](https://vercel.com) (atau jalankan `vercel`).
 2. Tanpa konfigurasi tambahan: folder `api/` otomatis jadi serverless functions.
-3. Di hosting statis murni (GitHub Pages/Netlify drop), mode tempel link dan unduhan M4A tetap tersedia di UI, tetapi pengambilan kunci dekripsi (`/api/rights`) butuh server pendamping (`server.py` lokal atau Vercel).
+3. Cermin GitHub Pages (`bimzhihu.github.io/suno-batch-downloader`) memakai API dari deployment Vercel resmi, jadi fitur unduh tetap jalan di sana. Di hosting statis lain (Netlify drop, dll), pengambilan kunci dekripsi (`/api/rights`) butuh server pendamping (`server.py` lokal atau Vercel).
 
 ## Cara kerja
 

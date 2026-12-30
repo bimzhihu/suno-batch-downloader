@@ -1,5 +1,5 @@
 // Helper keamanan untuk semua fungsi /api/* (file berawalan _ tidak menjadi route Vercel):
-// 1) Origin check — fungsi hanya boleh dipanggil dari situs ini sendiri, bukan situs lain.
+// 1) Origin check: fungsi hanya boleh dipanggil dari situs ini sendiri, bukan situs lain.
 // 2) Rate limit per IP (in-memory per instance; best-effort, cukup menahan penyalahgunaan kasar).
 
 const ALLOWED_SUFFIXES = [".vercel.app", ".github.io"];

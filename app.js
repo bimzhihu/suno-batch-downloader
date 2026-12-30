@@ -1,6 +1,6 @@
 "use strict";
 
-/* Suno Batch Downloader — semua proses (unduh, dekripsi, konversi, ZIP) berjalan di browser.
+/* Suno Batch Downloader: semua proses (unduh, dekripsi, konversi, ZIP) berjalan di browser.
    Sumber audio Suno saat ini adalah MP4 (Opus) terenkripsi AES-CTR di CloudFront; URL-nya berpola
    tetap dari ID lagu. Kunci per-lagu diminta dari endpoint lisensi resmi Suno (/api/mango/rights,
    persis seperti yang dipakai player web Suno), lalu file didekripsi lokal dengan WebCrypto.
@@ -26,23 +26,23 @@ const STR = {
     noteCancelled: "dibatalkan", noteDecrypting: "mendekripsi",
     btnFile: "Unduh file", btnDelete: "Hapus", ariaChoose: "Pilih {name}", ariaTitle: "Judul lagu",
     lblTitle: "Judul", lblId: "ID lagu", lblStatus: "Status", lblSize: "Ukuran",
-    fmtM4a: "M4A asli Suno setelah didekripsi otomatis di browser (Suno mengenkripsinya saat streaming) — paling kecil dan paling cepat.",
-    fmtMp3: "MP3 dibuat dari audio Suno hasil dekripsi (320kbps) dan dikonversi lokal di browsermu — tidak ada file yang diunggah.",
+    fmtM4a: "M4A asli Suno setelah didekripsi otomatis di browser (Suno mengenkripsinya saat streaming). Paling kecil dan paling cepat.",
+    fmtMp3: "MP3 dibuat dari audio Suno hasil dekripsi (320kbps) dan dikonversi lokal di browsermu. Tidak ada file yang diunggah.",
     fmtWav: "PERINGATAN: WAV ukurannya ±10x M4A (puluhan MB per lagu) dan kualitasnya sama dengan sumbernya. Cocok untuk diedit. Konversi lokal di browser.",
-    zipMaking: "Membuat ZIP…", zipLabel: "Download Semua (ZIP)", zipLibFail: "Library ZIP gagal dimuat — periksa koneksi internet lalu coba lagi.",
+    zipMaking: "Membuat ZIP…", zipLabel: "Download Semua (ZIP)", zipLibFail: "Library ZIP gagal dimuat. Periksa koneksi internet lalu coba lagi.",
     rightsFail: "Gagal mengambil kunci dekripsi dari Suno (endpoint rights memblokir panggilan langsung dari halaman statis). Jalankan server pendamping lokal (python server.py) atau deploy situs ini ke Vercel agar kunci bisa diteruskan.",
-    noWebCrypto: "WebCrypto tidak tersedia — halaman harus dibuka lewat HTTPS atau localhost",
+    noWebCrypto: "WebCrypto tidak tersedia. Halaman harus dibuka lewat HTTPS atau localhost",
     decryptInvalid: "Hasil dekripsi bukan MP4 yang valid",
     rightsIncomplete: "Respons kunci dari Suno tidak lengkap",
-    codecFail: "Browser ini tidak bisa mendecode Opus-in-MP4 Suno — coba browser lain (Chrome/Edge/Firefox terbaru) atau format M4A",
+    codecFail: "Browser ini tidak bisa mendecode Opus-in-MP4 Suno. Coba browser lain (Chrome/Edge/Firefox terbaru) atau format M4A",
     libNeedToken: "Tempel token __session dulu.",
     libWorking: "Mengambil library dari akunmu…",
     libDone: "Selesai: {added} lagu baru ditambahkan (total {total} dari {pages} halaman).",
-    libFail: "Gagal mengambil library: {msg}. Pastikan server pendamping jalan (python server.py) atau situs ini di-host di Vercel — atau pakai mode tempel link.",
-    pausedMsg: "Dijeda — klik Lanjut untuk meneruskan. Lagu yang sedang berjalan akan selesai dulu.",
+    libFail: "Gagal mengambil library: {msg}. Pastikan server pendamping jalan (python server.py) atau situs ini di-host di Vercel, atau pakai mode tempel link.",
+    pausedMsg: "Dijeda. Klik Lanjut untuk meneruskan. Lagu yang sedang berjalan akan selesai dulu.",
     noSelected: "Tidak ada lagu terpilih untuk diunduh. Centang lagu yang diinginkan dulu.",
     pauseBtn: "Jeda", resumeBtn: "Lanjut",
-    audioForbidden: "Suno menolak akses audio lagu ini (403) — lagu mungkin privat, dihapus, atau URL medianya sudah tidak berlaku",
+    audioForbidden: "Suno menolak akses audio lagu ini (403). Lagu mungkin privat, dihapus, atau URL medianya sudah tidak berlaku",
     audioNotFound: "audio tidak ditemukan di semua sumber",
   },
   en: {
@@ -57,23 +57,23 @@ const STR = {
     noteCancelled: "cancelled", noteDecrypting: "decrypting",
     btnFile: "Download file", btnDelete: "Delete", ariaChoose: "Select {name}", ariaTitle: "Song title",
     lblTitle: "Title", lblId: "Song ID", lblStatus: "Status", lblSize: "Size",
-    fmtM4a: "The original Suno M4A after automatic decryption in your browser (Suno encrypts it for streaming) — smallest and fastest.",
-    fmtMp3: "MP3 is made from the decrypted Suno audio (320kbps) and converted locally in your browser — nothing is uploaded.",
+    fmtM4a: "The original Suno M4A after automatic decryption in your browser (Suno encrypts it for streaming). Smallest and fastest.",
+    fmtMp3: "MP3 is made from the decrypted Suno audio (320kbps) and converted locally in your browser. Nothing is uploaded.",
     fmtWav: "WARNING: WAV files are ±10x the size of M4A (tens of MB per song) and their quality equals the source. Good for editing. Converted locally in your browser.",
-    zipMaking: "Creating ZIP…", zipLabel: "Download All (ZIP)", zipLibFail: "ZIP library failed to load — check your connection and try again.",
+    zipMaking: "Creating ZIP…", zipLabel: "Download All (ZIP)", zipLibFail: "ZIP library failed to load. Check your connection and try again.",
     rightsFail: "Could not fetch the decryption key from Suno (the rights endpoint blocks direct calls from static pages). Run the local companion server (python server.py) or host this site on Vercel so the key can be forwarded.",
-    noWebCrypto: "WebCrypto is not available — open this page over HTTPS or localhost",
+    noWebCrypto: "WebCrypto is not available. Open this page over HTTPS or localhost",
     decryptInvalid: "Decryption result is not a valid MP4",
     rightsIncomplete: "Incomplete key response from Suno",
-    codecFail: "This browser cannot decode Suno's Opus-in-MP4 — try another browser (latest Chrome/Edge/Firefox) or the M4A format",
+    codecFail: "This browser cannot decode Suno's Opus-in-MP4. Try another browser (latest Chrome/Edge/Firefox) or the M4A format",
     libNeedToken: "Paste your __session token first.",
     libWorking: "Fetching your account library…",
     libDone: "Done: {added} new songs added ({total} total from {pages} pages).",
-    libFail: "Library fetch failed: {msg}. Make sure the companion server is running (python server.py) or this site is hosted on Vercel — or use paste-link mode.",
-    pausedMsg: "Paused — click Resume to continue. Running songs will finish first.",
+    libFail: "Library fetch failed: {msg}. Make sure the companion server is running (python server.py) or this site is hosted on Vercel, or use paste-link mode.",
+    pausedMsg: "Paused. Click Resume to continue. Running songs will finish first.",
     noSelected: "No songs selected to download. Tick the songs you want first.",
     pauseBtn: "Pause", resumeBtn: "Resume",
-    audioForbidden: "Suno refused access to this song's audio (403) — the song may be private, deleted, or its media URL has expired",
+    audioForbidden: "Suno refused access to this song's audio (403). The song may be private, deleted, or its media URL has expired",
     audioNotFound: "audio not found in any source",
   },
 };
@@ -91,11 +91,12 @@ const els = {
   mulai: $("btnMulai"), jeda: $("btnJeda"), ulangi: $("btnUlangi"), zip: $("btnZip"),
   pilihSemua: $("btnPilihSemua"), hapusPilih: $("btnHapusPilih"), hapusSelesai: $("btnHapusSelesai"),
   tbody: $("isiTabel"), ringkasan: $("ringkasan"), daftarKepala: $("daftarKepala"),
+  listTools: $("listTools"),
 };
 
 /** @type {Map<string, {id:string,title:string,status:string,note:string,blob:Blob|null,filename:string,checked:boolean,controller:AbortController|null}>} */
 const items = new Map();
-/** Token __session milik pengguna — hanya di memori tab, untuk lagu privat. Tidak pernah disimpan. */
+/** Token __session milik pengguna: hanya di memori tab, untuk lagu privat. Tidak pernah disimpan. */
 let sessionToken = "";
 let running = false;
 let paused = false;
@@ -140,7 +141,7 @@ function assignName(item, ext) {
 }
 
 function fmtSize(bytes) {
-  if (!bytes) return "—";
+  if (!bytes) return "-";
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -198,13 +199,14 @@ function renderRow(item) {
 
 function statusHtml(item) {
   const esc = (s) => s.replace(/</g, "&lt;");
+  const dot = item.note ? ` <span class="sep" aria-hidden="true">·</span>` : "";
   const note = item.note ? ` <span>${esc(item.note)}</span>` : "";
   switch (item.status) {
-    case "selesai": return `<span class="ok">${t("stDone")}${note ? " —" : ""}</span>${note}`;
-    case "gagal": return `<span class="bad">${t("stFailed")}${note ? " —" : ""}</span>${note}`;
+    case "selesai": return `<span class="ok">${t("stDone")}</span>${dot}${note}`;
+    case "gagal": return `<span class="bad">${t("stFailed")}</span>${dot}${note}`;
     case "unduh": case "konversi":
       return `<span class="run">${item.status === "unduh" ? t("stDownloading") : t("stConverting")}…</span>${note}`;
-    default: return `<span>${t("stQueued")}${note ? " —" : ""}</span>${note}`;
+    default: return `<span>${t("stQueued")}</span>${dot}${note}`;
   }
 }
 
@@ -238,7 +240,7 @@ function buildRow(item) {
 
   const tdSize = document.createElement("td");
   tdSize.dataset.label = t("lblSize");
-  tdSize.textContent = item.blob ? fmtSize(item.blob.size) : "—";
+  tdSize.textContent = item.blob ? fmtSize(item.blob.size) : "-";
 
   const tdAct = document.createElement("td");
   tdAct.dataset.label = "";
@@ -271,6 +273,7 @@ function updateSummary() {
   const anyBlob = all.some((i) => i.blob);
   els.zip.disabled = !anyBlob || running;
   if (els.daftarKepala) els.daftarKepala.hidden = all.length === 0;
+  if (els.listTools) els.listTools.hidden = all.length === 0;
 }
 
 function downloadBlob(blob, filename) {
@@ -284,7 +287,7 @@ function downloadBlob(blob, filename) {
 /* ---------- metadata (judul) ---------- */
 
 async function fetchMetadata(item) {
-  // 1) Server pendamping (/api/metadata) — server.py lokal atau fungsi Vercel.
+  // 1) Server pendamping (/api/metadata): server.py lokal atau fungsi Vercel.
   try {
     const r = await fetch(`/api/metadata?id=${item.id}`, {
       headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
@@ -298,7 +301,7 @@ async function fetchMetadata(item) {
     }
   } catch { /* lanjut ke cara berikutnya */ }
 
-  // 2) Endpoint clip publik Suno (tanpa login) — berguna bila CORS mengizinkan origin ini.
+  // 2) Endpoint clip publik Suno (tanpa login), berguna bila CORS mengizinkan origin ini.
   try {
     const r = await fetch(`https://studio-api.prod.suno.com/api/clip/${item.id}`, { signal: withTimeout(15000).signal });
     if (r.ok) {
@@ -402,7 +405,7 @@ async function fetchWithProgress(url, signal, item) {
 
 async function fetchRights(clipId) {
   const gagal = [];
-  // 1) Server pendamping (/api/rights) — server.py lokal atau fungsi Vercel.
+  // 1) Server pendamping (/api/rights): server.py lokal atau fungsi Vercel.
   try {
     const r = await fetch(`/api/rights?id=${clipId}`, {
       method: "POST",
@@ -514,7 +517,7 @@ function encodeWav(buffer) {
 
 function encodeMp3(buffer) {
   if (typeof lamejs === "undefined") {
-    throw new Error(LANG === "en" ? "MP3 library (lamejs) failed to load — check your connection and try again" : "Library MP3 (lamejs) gagal dimuat — periksa koneksi internet, lalu coba lagi");
+    throw new Error(LANG === "en" ? "MP3 library (lamejs) failed to load. Check your connection and try again" : "Library MP3 (lamejs) gagal dimuat. Periksa koneksi internet, lalu coba lagi");
   }
   const left = buffer.getChannelData(0);
   const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
@@ -546,7 +549,7 @@ async function processItem(item, format) {
   workers.push(controller);
   try {
     // Metadata diambil dulu: judul untuk nama file, dan URL media resmi
-    // (host CDN Suno berbeda antar lagu — tidak boleh menebak pola URL lama).
+    // (host CDN Suno berbeda antar lagu, jadi tidak boleh menebak pola URL lama).
     if (!item._audioUrl && !item._metaTried) {
       item._metaTried = 1;
       await fetchMetadata(item); saveLocal(); renderRow(item);
@@ -806,6 +809,7 @@ if (popup) {
   try { never = localStorage.getItem("sb-donate-never") === "1"; } catch { /* abaikan */ }
   const closePopup = () => {
     popup.hidden = true;
+    document.body.classList.remove("popup-open");
     if ($("donateNever") && $("donateNever").checked) {
       try { localStorage.setItem("sb-donate-never", "1"); } catch { /* abaikan */ }
     }
@@ -817,6 +821,7 @@ if (popup) {
   if (!never) {
     setTimeout(() => {
       popup.hidden = false;
+      document.body.classList.add("popup-open");
       $("donateClose")?.focus();
     }, 5000);
   }

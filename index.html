@@ -31,10 +31,10 @@
     }
   } catch (e) { /* abaikan */ }
 </script>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
-<script defer src="app.js?v=6"></script>
+<script defer src="app.js?v=7"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -116,7 +116,7 @@
         <button id="btnTambah" type="button">Tambah ke daftar</button>
         <button id="btnBersih" type="button">Bersihkan</button>
         <label class="file-btn" for="fileImport">Impor .txt / .csv</label>
-        <input id="fileImport" type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+        <input id="fileImport" class="sr-only" type="file" accept=".txt,.csv,text/plain,text/csv">
         <button id="btnJudul" type="button">Ambil judul otomatis</button>
       </div>
       <p id="parseInfo" class="hint" role="status"></p>

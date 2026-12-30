@@ -6,17 +6,27 @@
    persis seperti yang dipakai player web Suno), lalu file didekripsi lokal dengan WebCrypto.
    MP3/WAV kemudian dibuat lokal dari audio hasil dekripsi tersebut. */
 
-const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const UUID_ONE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/* Satu target link: suno.com/s/<kode> (link pendek) atau UUID di suno.com/song/<uuid>. */
+const TARGET_RE = /(?:https?:\/\/)?(?:www\.)?suno\.com\/s\/([A-Za-z0-9_-]{6,32})|([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi;
 const CLOUDFRONT = (id) => `https://d2lwuy8qc234o3.cloudfront.net/1/clip/${id}.m4a`;
 const CDN_MP3_LAMA = (id) => `https://cdn1.suno.ai/${id}.mp3`;
 const STORAGE_KEY = "suno-batch-downloader.items.v1";
+/* Cermin GitHub Pages tidak punya serverless function sendiri, jadi panggilan /api/*
+   diarahkan ke deployment Vercel resmi (origin diizinkan oleh _guard.js di sana). */
+const API_BASE = /\.github\.io$/i.test(location.hostname) ? "https://suno-batch-downloader.vercel.app" : "";
+const apiUrl = (path) => API_BASE + path;
 
 /* ---------- bahasa (ID/EN mengikuti lang halaman) ---------- */
 const LANG = (document.documentElement.lang || "id").toLowerCase().startsWith("en") ? "en" : "id";
 const STR = {
   id: {
     linksUnit: "link", added: "Ditambahkan {added} lagu{dup}.", dupExtra: ", {dup} sudah ada di daftar (dilewati)",
-    noIds: "Tidak ditemukan ID/link lagu yang valid. Contoh yang benar: https://suno.com/song/...",
+    noIds: "Tidak ditemukan ID/link lagu yang valid. Contoh yang benar: https://suno.com/s/... atau https://suno.com/song/...",
+    resolveWorking: "Membuka {n} link pendek…",
+    resolveNotFound: "Link pendek tidak ditemukan atau sudah tidak berlaku: {list}.",
+    resolveNeedServer: "Link pendek butuh server pendamping. Jalankan python server.py atau buka situs ini lewat Vercel.",
+    resolveServerFail: "Server gagal membuka link pendek. Coba lagi sebentar lagi.",
     titlesAllDone: "Semua lagu sudah punya judul.",
     titlesWorking: "Mengambil judul untuk {n} lagu…",
     titlesResult: "Judul didapat: {ok} dari {total}. Yang tersisa bisa kamu ketik manual di kolom judul.",
@@ -47,7 +57,11 @@ const STR = {
   },
   en: {
     linksUnit: "links", added: "Added {added} songs{dup}.", dupExtra: ", {dup} already in the list (skipped)",
-    noIds: "No valid song ID/link found. Correct example: https://suno.com/song/...",
+    noIds: "No valid song ID/link found. Correct example: https://suno.com/s/... or https://suno.com/song/...",
+    resolveWorking: "Opening {n} short links…",
+    resolveNotFound: "Short link not found or expired: {list}.",
+    resolveNeedServer: "Short links need the companion server. Run python server.py or open this site through Vercel.",
+    resolveServerFail: "The server could not open the short links. Try again in a moment.",
     titlesAllDone: "Every song already has a title.",
     titlesWorking: "Fetching titles for {n} songs…",
     titlesResult: "Titles fetched: {ok} of {total}. The rest can be typed manually in the title column.",
@@ -110,9 +124,18 @@ function withTimeout(ms) {
   return c;
 }
 
-function parseIds(text) {
-  const found = String(text || "").match(UUID_RE) || [];
-  return [...new Set(found.map((s) => s.toLowerCase()))];
+function parseTargets(text) {
+  const out = [];
+  const seen = new Set();
+  for (const m of String(text || "").matchAll(TARGET_RE)) {
+    const target = m[1]
+      ? { kind: "short", code: m[1], key: `s:${m[1]}` }
+      : { kind: "id", id: m[2].toLowerCase(), key: `id:${m[2].toLowerCase()}` };
+    if (seen.has(target.key)) continue;
+    seen.add(target.key);
+    out.push(target);
+  }
+  return out;
 }
 
 function sanitize(name) {
@@ -289,7 +312,7 @@ function downloadBlob(blob, filename) {
 async function fetchMetadata(item) {
   // 1) Server pendamping (/api/metadata): server.py lokal atau fungsi Vercel.
   try {
-    const r = await fetch(`/api/metadata?id=${item.id}`, {
+    const r = await fetch(apiUrl(`/api/metadata?id=${item.id}`), {
       headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
       signal: withTimeout(20000).signal,
     });
@@ -327,6 +350,38 @@ async function fetchMetadata(item) {
     }
   } catch { /* judul tetap kosong → nama file memakai ID, bisa diedit manual */ }
   return false;
+}
+
+/* Link pendek suno.com/s/<kode> hanya redirect (307) ke suno.com/song/<uuid>.
+   Browser tidak bisa membaca tujuan redirect lintas origin, jadi server pendamping
+   (/api/metadata?code=...) yang membukanya. Cadangan: CORS proxy publik. */
+async function resolveShort(code) {
+  try {
+    const r = await fetch(apiUrl(`/api/metadata?code=${encodeURIComponent(code)}`), {
+      headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+      signal: withTimeout(25000).signal,
+    });
+    const ct = r.headers.get("content-type") || "";
+    if (ct.includes("application/json")) {
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && UUID_ONE_RE.test(d.id || "")) {
+        return { id: d.id.toLowerCase(), title: d.title || "", audio_url: d.audio_url || "" };
+      }
+      return { error: r.status === 404 ? "notfound" : "server" };
+    }
+  } catch { /* lanjut ke cadangan */ }
+
+  try {
+    const target = encodeURIComponent(`https://suno.com/s/${code}`);
+    const r = await fetch(`https://api.allorigins.win/raw?url=${target}`, { signal: withTimeout(8000).signal });
+    if (r.ok) {
+      const html = await r.text();
+      const m = html.match(/suno\.com\/song\/([0-9a-f-]{36})/i);
+      if (m && UUID_ONE_RE.test(m[1])) return { id: m[1].toLowerCase(), title: "", audio_url: "" };
+    }
+    if (r.status === 404) return { error: "notfound" };
+  } catch { /* server pendamping tidak tersedia */ }
+  return { error: "needserver" };
 }
 
 async function ambilJudulSemua(tampilkanInfo = true) {
@@ -371,7 +426,7 @@ async function fetchAudioBlob(item, signal) {
     }
     // …atau lewat server pendamping bila CDN menolak CORS.
     try {
-      const blob = await fetchWithProgress(`/api/proxy-audio?url=${encodeURIComponent(url)}`, signal, item);
+      const blob = await fetchWithProgress(apiUrl(`/api/proxy-audio?url=${encodeURIComponent(url)}`), signal, item);
       if (blob && blob.size > 10000) return blob;
     } catch (e) {
       if (e.name === "AbortError") throw e;
@@ -407,7 +462,7 @@ async function fetchRights(clipId) {
   const gagal = [];
   // 1) Server pendamping (/api/rights): server.py lokal atau fungsi Vercel.
   try {
-    const r = await fetch(`/api/rights?id=${clipId}`, {
+    const r = await fetch(apiUrl(`/api/rights?id=${clipId}`), {
       method: "POST",
       headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
       signal: withTimeout(20000).signal,
@@ -680,7 +735,7 @@ async function ambilLibrary() {
   els.libraryInfo.className = "hint";
   els.libraryInfo.textContent = t("libWorking");
   try {
-    const r = await fetch(`/api/library?pages=${pages}`, {
+    const r = await fetch(apiUrl(`/api/library?pages=${pages}`), {
       headers: { Authorization: `Bearer ${token}` },
       signal: withTimeout(60000).signal,
     });
@@ -705,20 +760,76 @@ async function ambilLibrary() {
 
 /* ---------- wiring UI ---------- */
 
-function tambahDariTeks() {
-  const ids = parseIds(els.input.value);
-  let added = 0, dup = 0;
-  for (const id of ids) {
-    if (items.has(id)) dup++;
-    else { addItem(id); added++; }
+let adding = false;
+async function tambahDariTeks() {
+  if (adding) return 0;
+  const targets = parseTargets(els.input.value);
+  if (!targets.length) {
+    els.parseInfo.className = "hint err";
+    els.parseInfo.textContent = t("noIds");
+    return 0;
   }
-  els.parseInfo.className = "hint" + (ids.length ? "" : " err");
-  els.parseInfo.textContent = ids.length
-    ? t("added", { added, dup: dup ? t("dupExtra", { dup }) : "" })
-    : t("noIds");
-  if (added) els.input.value = "";
-  saveLocal(); render();
-  if (added) ambilJudulSemua(false).catch(() => {}); // judul otomatis agar nama file sesuai judul lagu
+  adding = true;
+  try {
+    const shortCount = targets.filter((tg) => tg.kind === "short").length;
+    if (shortCount) {
+      els.parseInfo.className = "hint";
+      els.parseInfo.textContent = t("resolveWorking", { n: shortCount });
+    }
+    const results = new Array(targets.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < targets.length) {
+        const idx = next++;
+        const tg = targets[idx];
+        if (tg.kind === "id") {
+          results[idx] = { id: tg.id, title: "", audio_url: "" };
+        } else {
+          results[idx] = { ...(await resolveShort(tg.code)), code: tg.code };
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(6, targets.length) }, worker));
+
+    let added = 0, dup = 0;
+    const notfound = [], serverFail = [], needServer = [];
+    for (const res of results) {
+      if (!res || !res.id) {
+        if (res && res.error === "notfound") notfound.push(res.code);
+        else if (res && res.error === "needserver") needServer.push(res.code);
+        else serverFail.push(res ? res.code : "");
+        continue;
+      }
+      const existing = items.get(res.id);
+      if (existing) {
+        dup++;
+        if (!existing.title && res.title) existing.title = res.title;
+        if (!existing._audioUrl && res.audio_url) existing._audioUrl = res.audio_url;
+      } else {
+        const item = addItem(res.id, res.title || "");
+        if (res.audio_url) item._audioUrl = res.audio_url;
+        added++;
+      }
+    }
+    const failedCodes = [...notfound, ...serverFail, ...needServer];
+    const parts = [];
+    if (added || dup) parts.push(t("added", { added, dup: dup ? t("dupExtra", { dup }) : "" }));
+    if (notfound.length) parts.push(t("resolveNotFound", { list: notfound.join(", ") }));
+    if (serverFail.length) parts.push(t("resolveServerFail"));
+    if (needServer.length) parts.push(t("resolveNeedServer"));
+    els.parseInfo.className = "hint" + (failedCodes.length ? " err" : "");
+    els.parseInfo.textContent = parts.join(" ");
+    // Bila ada yang gagal, sisakan hanya link gagal di kotak input agar mudah diperiksa/dicoba lagi.
+    els.input.value = failedCodes.map((code) => `https://suno.com/s/${code}`).join("\n");
+    updateCounter();
+    if (added || dup) {
+      saveLocal(); render();
+      if (added) ambilJudulSemua(false).catch(() => {}); // judul otomatis agar nama file sesuai judul lagu
+    }
+    return added;
+  } finally {
+    adding = false;
+  }
 }
 
 function updateFormatInfo() {
@@ -734,11 +845,12 @@ els.format.addEventListener("change", updateFormatInfo);
 $("btnTambah").addEventListener("click", tambahDariTeks);
 $("btnJudul").addEventListener("click", ambilJudulSemua);
 $("btnLibrary").addEventListener("click", ambilLibrary);
-$("btnMulai").addEventListener("click", () => {
+$("btnMulai").addEventListener("click", async () => {
+  if (running || adding) return;
   // Token (bila ditempel di kotak library) ditangkap ke memori untuk lagu privat, lalu kotaknya dikosongkan.
   if (els.token.value.trim()) { sessionToken = els.token.value.trim(); els.token.value = ""; }
-  // Alur satu klik: link di kotak langsung masuk daftar, lalu batch berjalan.
-  if (els.input.value.trim()) tambahDariTeks();
+  // Alur satu klik: link di kotak langsung masuk daftar (link pendek dibuka dulu), lalu batch berjalan.
+  if (els.input.value.trim()) await tambahDariTeks();
   const selected = [...items.values()].filter((i) => i.checked && i.status !== "selesai");
   if (!selected.length) {
     els.ringkasan.textContent = t("noSelected");
@@ -772,7 +884,7 @@ els.fileImport.addEventListener("change", async () => {
   const f = els.fileImport.files[0];
   if (!f) return;
   els.input.value = await f.text();
-  tambahDariTeks();
+  await tambahDariTeks();
   els.fileImport.value = "";
 });
 
@@ -781,7 +893,7 @@ els.fileImport.addEventListener("change", async () => {
 const hitungEl = $("hitungLink");
 function updateCounter() {
   if (!hitungEl) return;
-  const n = parseIds(els.input.value).length;
+  const n = parseTargets(els.input.value).length;
   hitungEl.textContent = `${n} / 100 ${t("linksUnit")}`;
 }
 els.input.addEventListener("input", updateCounter);

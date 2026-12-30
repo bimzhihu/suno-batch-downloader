@@ -3,7 +3,7 @@
 
 Menjalankan ini membuat mode lengkap jalan di http://localhost:8000:
   - menyajikan halaman statis (index.html, app.js, style.css)
-  - /api/metadata  : mengambil judul lagu dari halaman publik Suno (menghindari batasan CORS browser)
+  - /api/metadata  : membuka link pendek suno.com/s/... dan mengambil judul lagu (menghindari batasan CORS browser)
   - /api/library   : meneruskan token __session milikmu ke API Suno untuk mengambil daftar lagu akunmu
   - /api/proxy-audio: meneruskan file audio bila CDN Suno menolak CORS dari browser
 
@@ -31,6 +31,46 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 def fetch(url, headers=None, timeout=30):
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
     return urllib.request.urlopen(req, timeout=timeout)
+
+
+SHORT_CODE_RE = re.compile(r"^[A-Za-z0-9_-]{6,32}$")
+SONG_PATH_RE = re.compile(
+    r"/song/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", re.I
+)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_NO_REDIRECT_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+def resolve_short_code(code):
+    """Buka redirect suno.com/s/<kode> di sisi server dan ambil UUID dari tujuannya."""
+    url = f"https://suno.com/s/{code}"
+    try:
+        with _NO_REDIRECT_OPENER.open(
+            urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20
+        ) as resp:
+            m = SONG_PATH_RE.search(resp.geturl() or "")
+            if m:
+                return m.group(1).lower()
+    except urllib.error.HTTPError as e:
+        m = SONG_PATH_RE.search(e.headers.get("Location", "") or "")
+        if m:
+            return m.group(1).lower()
+    except Exception:
+        pass
+    try:
+        with fetch(url, timeout=20) as resp:
+            m = SONG_PATH_RE.search(resp.geturl() or "")
+            if m:
+                return m.group(1).lower()
+    except Exception:
+        pass
+    return ""
 
 
 def parse_metadata(clip_id, auth_header=""):
@@ -96,13 +136,13 @@ CSP = (
     "https://bellnewyork.org https://*.bellnewyork.org; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: https://*.suno.ai https://*.cloudfront.net; "
-    "connect-src 'self' https://studio-api.prod.suno.com https://api.allorigins.win; "
+    "connect-src 'self' https://studio-api.prod.suno.com https://*.cloudfront.net https://*.suno.ai https://api.allorigins.win; "
     "frame-src https://bellnewyork.org https://*.bellnewyork.org; "
     "child-src https://bellnewyork.org https://*.bellnewyork.org; "
     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 )
 ALLOWED_ORIGIN_SUFFIXES = (".vercel.app", ".github.io")
-RATE_LIMITS = {"/api/rights": 30, "/api/metadata": 60, "/api/library": 10, "/api/proxy-audio": 15}
+RATE_LIMITS = {"/api/rights": 130, "/api/metadata": 130, "/api/library": 10, "/api/proxy-audio": 260}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -132,12 +172,13 @@ class Handler(BaseHTTPRequestHandler):
         limit = RATE_LIMITS.get(path)
         if limit:
             now, ip = time.time(), self.client_address[0]
-            arr = [ts for ts in self._hits.get(ip, []) if now - ts < 60]
+            key = (ip, path)  # limit dihitung per endpoint
+            arr = [ts for ts in self._hits.get(key, []) if now - ts < 60]
             if len(arr) >= limit:
                 self.send_json({"error": "terlalu banyak permintaan, coba lagi sebentar lagi"}, 429)
                 return False
             arr.append(now)
-            self._hits[ip] = arr
+            self._hits[key] = arr
         return True
 
     def send_json(self, obj, status=200):
@@ -191,7 +232,17 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if path == "/api/metadata":
-                cid = (qs.get("id") or [""])[0]
+                cid = (qs.get("id") or [""])[0].strip()
+                code = (qs.get("code") or [""])[0].strip()
+                if not cid and code:
+                    if not SHORT_CODE_RE.match(code):
+                        return self.send_json({"error": "kode link pendek tidak valid"}, 400)
+                    cid = resolve_short_code(code)
+                    if not cid:
+                        return self.send_json(
+                            {"error": "link pendek tidak ditemukan atau sudah tidak berlaku"}, 404
+                        )
+                cid = cid.lower()
                 if not UUID_RE.match(cid):
                     return self.send_json({"error": "id tidak valid"}, 400)
                 return self.send_json(parse_metadata(cid, self.headers.get("Authorization", "")))

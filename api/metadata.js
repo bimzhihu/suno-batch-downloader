@@ -1,6 +1,6 @@
 // Vercel serverless: ambil judul + URL audio resmi lagu dari endpoint clip publik Suno
 // (menghindari batasan CORS browser). Host CDN media bisa berbeda antar lagu,
-// jadi URL diambil dari media_urls resmi — tidak ditebak dari pola lama.
+// jadi URL diambil dari media_urls resmi, tidak ditebak dari pola lama.
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 

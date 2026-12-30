@@ -26,10 +26,10 @@
       (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
   } catch (e) { /* ignore */ }
 </script>
-<link rel="stylesheet" href="../style.css?v=6">
+<link rel="stylesheet" href="../style.css?v=7">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
-<script defer src="../app.js?v=6"></script>
+<script defer src="../app.js?v=7"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -111,7 +111,7 @@
         <button id="btnTambah" type="button">Add to list</button>
         <button id="btnBersih" type="button">Clear</button>
         <label class="file-btn" for="fileImport">Import .txt / .csv</label>
-        <input id="fileImport" type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+        <input id="fileImport" class="sr-only" type="file" accept=".txt,.csv,text/plain,text/csv">
         <button id="btnJudul" type="button">Fetch titles automatically</button>
       </div>
       <p id="parseInfo" class="hint" role="status"></p>

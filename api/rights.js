@@ -4,7 +4,7 @@
 import { guard } from "./_guard.js";
 
 export default async function handler(req, res) {
-  if (!guard(req, res, 30)) return;
+  if (!guard(req, res, 130)) return;
   res.setHeader("Cache-Control", "no-store");
   const id = String(req.query.id || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {

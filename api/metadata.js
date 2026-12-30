@@ -1,18 +1,57 @@
 // Vercel serverless: ambil judul + URL audio resmi lagu dari endpoint clip publik Suno
-// (menghindari batasan CORS browser). Host CDN media bisa berbeda antar lagu,
+// (menghindari batasan CORS browser). Menerima ?id=<uuid> atau ?code=<kode link suno.com/s/...>.
+// Host CDN media bisa berbeda antar lagu,
 // jadi URL diambil dari media_urls resmi, tidak ditebak dari pola lama.
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 import { guard } from "./_guard.js";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CODE_RE = /^[A-Za-z0-9_-]{6,32}$/;
+const SONG_IN_URL = /\/song\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+
+// Link pendek suno.com/s/<kode> hanya mengarah (307) ke suno.com/song/<uuid>.
+// Browser tidak bisa membaca tujuan redirect lintas origin, jadi diskrip di sini.
+async function resolveShortCode(code) {
+  const url = `https://suno.com/s/${code}`;
+  try {
+    const r = await fetch(url, { redirect: "manual", headers: { "User-Agent": UA } });
+    const m = (r.headers.get("location") || "").match(SONG_IN_URL);
+    if (m) return m[1].toLowerCase();
+  } catch {
+    // coba ikuti redirect
+  }
+  try {
+    const r = await fetch(url, { redirect: "follow", headers: { "User-Agent": UA } });
+    const m = (r.url || "").match(SONG_IN_URL);
+    if (m) return m[1].toLowerCase();
+  } catch {
+    // tidak bisa diresolusi
+  }
+  return "";
+}
+
 export default async function handler(req, res) {
-  if (!guard(req, res, 60)) return;
-  res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
-  const id = String(req.query.id || "");
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  if (!guard(req, res, 130)) return;
+  let id = String(req.query.id || "").trim().toLowerCase();
+  const code = String(req.query.code || "").trim();
+  if (!id && code) {
+    if (!CODE_RE.test(code)) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(400).json({ error: "kode link pendek tidak valid" });
+    }
+    id = await resolveShortCode(code);
+    if (!id) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(404).json({ error: "link pendek tidak ditemukan atau sudah tidak berlaku" });
+    }
+  }
+  if (!UUID_RE.test(id)) {
+    res.setHeader("Cache-Control", "no-store");
     return res.status(400).json({ error: "id tidak valid" });
   }
+  res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
 
   // 1) Jalur utama: endpoint clip publik.
   try {

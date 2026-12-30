@@ -336,6 +336,8 @@ button.primary:hover:not(:disabled) {
   border-color: var(--accent-strong);
 }
 .row-actions button, .row-actions .file-btn { width: 100%; font-size: .86rem; padding-inline: 10px; }
+.file-btn:has(+ #fileImport:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+#fileImport:focus { outline: none; }
 
 .trust-points {
   list-style: none;

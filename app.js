@@ -700,7 +700,7 @@ async function runBatch(list, format) {
 
 async function downloadZip(onlyItems) {
   const ready = (onlyItems || [...items.values()]).filter((i) => i.blob);
-  if (!ready.length) return;
+  if (!ready.length) { els.ringkasan.textContent = t("noSelected"); return; }
   if (typeof JSZip === "undefined") {
     els.ringkasan.textContent = t("zipLibFail");
     return;
@@ -716,12 +716,17 @@ async function downloadZip(onlyItems) {
     if (n > 1) name = name.replace(/(\.[^.]+)$/, ` (${n})$1`);
     zip.file(name, item.blob);
   }
-  const blob = await zip.generateAsync(
-    { type: "blob", compression: "STORE" },
-    (meta) => { els.zip.textContent = `ZIP ${Math.round(meta.percent)}%`; }
-  );
-  downloadBlob(blob, `suno-batch-${new Date().toISOString().slice(0, 10)}.zip`);
+  try {
+    const blob = await zip.generateAsync(
+      { type: "blob", compression: "STORE" },
+      (meta) => { els.zip.textContent = `ZIP ${Math.round(meta.percent)}%`; }
+    );
+    downloadBlob(blob, `suno-batch-${new Date().toISOString().slice(0, 10)}.zip`);
+  } catch (e) {
+    els.ringkasan.textContent = t("zipLibFail");
+  }
   els.zip.textContent = zipLabel;
+  els.zip.disabled = false;
   updateSummary();
 }
 
@@ -867,7 +872,7 @@ els.jeda.addEventListener("click", () => {
   els.jeda.textContent = paused ? t("resumeBtn") : t("pauseBtn");
   if (paused) els.ringkasan.textContent = t("pausedMsg");
 });
-els.zip.addEventListener("click", downloadZip);
+els.zip.addEventListener("click", () => downloadZip());
 els.pilihSemua.addEventListener("click", () => {
   for (const i of items.values()) i.checked = true;
   render();

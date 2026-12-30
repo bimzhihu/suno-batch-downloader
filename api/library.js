@@ -1,5 +1,5 @@
 // Vercel serverless: teruskan token __session milik pengguna ke API Suno untuk mengambil
-// daftar lagu akunnya. Token hanya dipakai untuk request ini — tidak disimpan, tidak di-log.
+// daftar lagu akunnya. Token hanya dipakai untuk request ini, tidak disimpan, tidak di-log.
 import { guard } from "./_guard.js";
 
 export default async function handler(req, res) {
@@ -21,7 +21,7 @@ export default async function handler(req, res) {
       if (!upstream.ok) {
         return res.status(upstream.status === 401 ? 401 : 502).json({
           error: upstream.status === 401
-            ? "API Suno menolak token. Token mungkin sudah kedaluwarsa — ambil ulang cookie __session."
+            ? "API Suno menolak token. Token mungkin sudah kedaluwarsa, ambil ulang cookie __session."
             : `API Suno menjawab HTTP ${upstream.status}`,
         });
       }

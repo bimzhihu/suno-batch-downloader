@@ -34,7 +34,7 @@ def fetch(url, headers=None, timeout=30):
 
 
 def parse_metadata(clip_id, auth_header=""):
-    # 1) Jalur utama: endpoint clip Suno — berisi judul + URL media resmi
+    # 1) Jalur utama: endpoint clip Suno, berisi judul + URL media resmi
     #    (host CDN bisa berbeda-beda antar lagu, jadi jangan menebak pola URL).
     #    Lagu privat menjawab 404 tanpa auth; bila pengguna menyertakan token __session
     #    miliknya sendiri, token itu diteruskan apa adanya untuk lagu miliknya.
@@ -79,7 +79,7 @@ def fetch_library(token, pages):
             with fetch(url, {"Authorization": f"Bearer {token}"}) as resp:
                 data = json.load(resp)
         except urllib.error.HTTPError as e:
-            raise RuntimeError(f"API Suno menolak token (HTTP {e.code}). Token mungkin sudah kedaluwarsa — ambil ulang cookie __session.")
+            raise RuntimeError(f"API Suno menolak token (HTTP {e.code}). Token mungkin sudah kedaluwarsa, ambil ulang cookie __session.")
         for clip in data.get("clips", []) or []:
             cid = clip.get("id")
             if cid and cid not in seen:
@@ -95,7 +95,7 @@ CSP = (
     "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net "
     "https://bellnewyork.org https://*.bellnewyork.org; "
     "style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data: https://saweria.co https://*.suno.ai https://*.cloudfront.net; "
+    "img-src 'self' data: https://*.suno.ai https://*.cloudfront.net; "
     "connect-src 'self' https://studio-api.prod.suno.com https://api.allorigins.win; "
     "frame-src https://bellnewyork.org https://*.bellnewyork.org; "
     "child-src https://bellnewyork.org https://*.bellnewyork.org; "
